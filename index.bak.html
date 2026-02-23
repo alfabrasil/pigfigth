@@ -1,0 +1,1924 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PigFight - Mobile UI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #060913;
+            color: white;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .font-arcade { font-family: 'Lilita One', cursive; }
+        ::-webkit-scrollbar { display: none; }
+        
+        .card-bg { background-color: #111726; }
+        .border-active { border-color: #FACC15; }
+        .border-inactive { border-color: #1F2937; }
+        
+        @keyframes float { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-5px); } }
+        .animate-float { animation: float 3s ease-in-out infinite; }
+        
+        @keyframes float-center { 0%, 100% { transform: translateX(-50%) translateY(0px); } 50% { transform: translateX(-50%) translateY(-8px); } }
+        .animate-float-center { animation: float-center 3s ease-in-out infinite; }
+        
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-fade-in { animation: fadeIn 0.4s ease-out forwards; }
+        
+        @keyframes shake { 
+            10%, 90% { transform: translate3d(-2px, 0, 0); } 
+            20%, 80% { transform: translate3d(4px, 0, 0); } 
+            30%, 50%, 70% { transform: translate3d(-8px, 0, 0); } 
+            40%, 60% { transform: translate3d(8px, 0, 0); } 
+        }
+        .shake { animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both; }
+        .flash { filter: brightness(2) contrast(1.5); transition: filter 0.1s; }
+        .bar-transition { transition: width 0.3s ease-out; }
+
+        .bg-hex-pattern {
+            background-color: #3f0909;
+            background-image: url("data:image/svg+xml,%3Csvg width='40' height='40' viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M20 0l20 10v20L20 40 0 30V10z' fill-rule='evenodd' fill='%23ffffff' fill-opacity='0.03'/%3E%3C/svg%3E");
+        }
+
+        @keyframes dropRock {
+            0% { transform: translate(-50%, -300px) scale(1.5); opacity: 0; }
+            50% { opacity: 1; }
+            100% { transform: translate(-50%, -50%) scale(1.5); opacity: 1; }
+        }
+        .drop-rock { animation: dropRock 0.5s cubic-bezier(0.5, 0, 1, 1) forwards; }
+
+        @keyframes tornado {
+            0% { transform: translate(-50%, -50%) scale(0.5) rotate(0deg); opacity: 0; }
+            20% { opacity: 1; }
+            100% { transform: translate(-50%, -50%) scale(3) rotate(720deg); opacity: 0; filter: blur(2px); }
+        }
+        .tornado-spin { animation: tornado 0.6s ease-in forwards; }
+    </style>
+</head>
+<body class="w-screen h-screen overflow-hidden flex justify-center bg-gray-950">
+
+    <div class="w-full max-w-md h-full bg-[#060913] relative flex flex-col shadow-2xl border-x border-gray-800 overflow-hidden">
+        
+        <!-- HEADER TOP INFO -->
+        <div class="w-full px-4 py-3 flex justify-between items-center bg-[#090D1A] border-b border-gray-800 z-40">
+            <div class="flex flex-col">
+                <h1 class="font-arcade text-2xl text-yellow-500 italic drop-shadow-md tracking-wider leading-none">PIGFIGHT</h1>
+                <p class="text-[9px] text-gray-500 font-bold tracking-widest uppercase mt-0.5">Mobile Edition</p>
+            </div>
+            <button onclick="Wallet.open()" class="bg-[#111726] border border-gray-700 rounded-full px-3 py-1.5 flex items-center gap-2 hover:bg-gray-800 transition-colors shadow-inner active:scale-95">
+                <div class="w-2 h-2 rounded-full bg-green-500 animate-pulse"></div>
+                <span id="header-wallet" class="text-xs font-bold text-yellow-400">25000 PFC</span>
+                <i data-lucide="plus-circle" class="w-3.5 h-3.5 text-gray-400"></i>
+            </button>
+        </div>
+
+        <div class="flex-1 overflow-y-auto pb-36 relative">
+
+            <!-- ============================== -->
+            <!-- ABA 1: MAIN (LUTA / HERO) -->
+            <!-- ============================== -->
+            <div id="tab-main" class="flex flex-col">
+                <div class="px-4 py-4 flex justify-between items-center">
+                    <div class="bg-[#111726] rounded-full p-1 flex">
+                        <button id="btn-1v1" class="px-4 py-1 rounded-full text-sm font-bold bg-yellow-400 text-black transition-colors" onclick="setMode('1V1')">1V1</button>
+                        <button id="btn-3v3" class="px-4 py-1 rounded-full text-sm font-bold text-gray-400 hover:text-white transition-colors" onclick="setMode('3V3')">3V3</button>
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="Settings.open()" class="w-8 h-8 rounded-full bg-[#111726] border border-gray-800 flex items-center justify-center text-gray-400 hover:text-white transition-colors"><i data-lucide="settings" class="w-4 h-4"></i></button>
+                        <button onclick="History.open()" class="w-8 h-8 rounded-full bg-[#111726] border border-gray-800 flex items-center justify-center text-yellow-500 hover:text-yellow-400 transition-colors"><i data-lucide="trophy" class="w-4 h-4"></i></button>
+                        <button onclick="Tournament.open()" class="w-8 h-8 rounded-full bg-blue-600 flex items-center justify-center text-white shadow-[0_0_10px_rgba(37,99,235,0.5)] hover:bg-blue-500 transition-colors"><i data-lucide="crown" class="w-4 h-4"></i></button>
+                    </div>
+                </div>
+
+                <div class="mx-4 card-bg border border-gray-800 rounded-2xl p-4 flex flex-col items-center relative shadow-lg min-h-[320px]">
+                    <div id="view-1v1" class="flex flex-col items-center w-full">
+                        <h2 id="hero-title" class="font-arcade text-3xl text-white mb-2 uppercase tracking-wide">FOGO</h2>
+                        <div class="flex gap-2 mb-6">
+                            <div class="bg-gray-800/50 border border-gray-700 px-3 py-1 rounded text-xs font-bold text-gray-300">FORÇA: <span id="hero-force">100</span></div>
+                            <div class="bg-gray-800/50 border border-gray-700 px-3 py-1 rounded text-xs font-bold text-gray-300 uppercase">TIPO: <span id="hero-type">FOGO</span></div>
+                        </div>
+                        <div id="hero-pig-container" class="w-48 h-48 relative flex items-center justify-center animate-float"></div>
+                    </div>
+
+                    <div id="view-3v3" class="hidden flex-col items-center w-full">
+                        <h2 class="font-arcade text-xl text-yellow-500 mb-4 uppercase tracking-widest">SEU TIME 3V3</h2>
+                        <div class="flex justify-center gap-3 mb-6 w-full h-32">
+                            <div id="slot-0" class="flex-1 border-2 border-dashed border-gray-700 rounded-xl flex flex-col items-center justify-center relative overflow-hidden bg-black/20"><span class="text-gray-600 text-2xl font-black">+</span></div>
+                            <div id="slot-1" class="flex-1 border-2 border-dashed border-gray-700 rounded-xl flex flex-col items-center justify-center relative overflow-hidden bg-black/20"><span class="text-gray-600 text-2xl font-black">+</span></div>
+                            <div id="slot-2" class="flex-1 border-2 border-dashed border-gray-700 rounded-xl flex flex-col items-center justify-center relative overflow-hidden bg-black/20"><span class="text-gray-600 text-2xl font-black">+</span></div>
+                        </div>
+                        <p id="3v3-status-text" class="text-[10px] text-gray-500 font-bold uppercase tracking-wider mb-2">Selecione 3 porcos na mochila</p>
+                    </div>
+
+                    <button onclick="Challenge.open()" class="mt-4 px-6 py-2 rounded-full border border-blue-600 text-blue-500 font-bold text-xs bg-blue-900/20 hover:bg-blue-900/40 transition-colors uppercase shadow-inner">Desafiar Amigo</button>
+                </div>
+
+                <div class="px-4 mt-6 flex flex-col gap-6" id="main-controls">
+                    <div id="selection-lineage-container">
+                        <h3 class="font-arcade text-yellow-500 text-sm tracking-wide mb-3 flex items-center gap-2">1. LINHAGEM BASE</h3>
+                        <div class="grid grid-cols-4 gap-2">
+                            <button id="lin-fogo" onclick="setLineage('fogo')" class="card-bg border-2 border-yellow-400 rounded-xl p-3 flex flex-col items-center justify-center gap-1 transition-all"><span class="text-2xl">🔥</span><span class="text-[10px] font-bold text-gray-300">Fogo</span></button>
+                            <button id="lin-terra" onclick="setLineage('terra')" class="card-bg border-2 border-[#1F2937] rounded-xl p-3 flex flex-col items-center justify-center gap-1 transition-all"><span class="text-2xl">⛰️</span><span class="text-[10px] font-bold text-gray-300">Terra</span></button>
+                            <button id="lin-agua" onclick="setLineage('agua')" class="card-bg border-2 border-[#1F2937] rounded-xl p-3 flex flex-col items-center justify-center gap-1 transition-all"><span class="text-2xl">🌊</span><span class="text-[10px] font-bold text-gray-300">Água</span></button>
+                            <button id="lin-ar" onclick="setLineage('ar')" class="card-bg border-2 border-[#1F2937] rounded-xl p-3 flex flex-col items-center justify-center gap-1 transition-all"><span class="text-2xl">🌪️</span><span class="text-[10px] font-bold text-gray-300">Ar</span></button>
+                        </div>
+                    </div>
+
+                    <div id="selection-paint-container">
+                        <div class="flex justify-between items-center mb-3">
+                            <h3 class="font-arcade text-blue-500 text-sm tracking-wide">2. PINTURA</h3>
+                            <button id="btn-paint-help" onclick="togglePaintHelp()" class="w-6 h-4 rounded bg-[#111726] border border-gray-600 text-gray-300 flex items-center justify-center text-[10px] transition-colors hover:bg-gray-700">?</button>
+                        </div>
+                        <div id="paint-help-bar" class="bg-[#111726]/80 border border-[#1F2937] rounded-md py-2 mb-4 flex justify-center items-center shadow-inner">
+                            <span class="text-[11px] text-blue-200/90 font-medium tracking-wide">Vermelho &gt; Azul &gt; Verde &gt; Amarelo &gt; Vermelho</span>
+                        </div>
+                        <div class="flex justify-between items-center px-2">
+                            <button id="paint-red" onclick="setPaint('red')" class="w-14 h-14 rounded-full bg-[#7F1D1D] border-4 border-gray-400 shadow-[0_0_15px_rgba(255,255,255,0.1)] transition-all"></button>
+                            <button id="paint-blue" onclick="setPaint('blue')" class="w-14 h-14 rounded-full bg-[#1E3A8A] border-4 border-transparent hover:border-gray-700 transition-all"></button>
+                            <button id="paint-green" onclick="setPaint('green')" class="w-14 h-14 rounded-full bg-[#14532D] border-4 border-transparent hover:border-gray-700 transition-all"></button>
+                            <button id="paint-gold" onclick="setPaint('gold')" class="w-14 h-14 rounded-full bg-[#92400E] border-4 border-transparent hover:border-gray-700 transition-all"></button>
+                        </div>
+                    </div>
+                    
+                    <div id="selection-bet-container">
+                        <h3 class="font-arcade text-green-500 text-sm tracking-wide mb-3 uppercase">3. VALOR DA APOSTA (PFC)</h3>
+                        <div class="grid grid-cols-3 gap-3">
+                            <button id="bet-500" onclick="setBet(500)" class="card-bg border-2 border-[#1F2937] rounded-lg py-3 text-yellow-500 font-arcade text-lg transition-all">500</button>
+                            <button id="bet-1000" onclick="setBet(1000)" class="card-bg border-2 border-yellow-400 rounded-lg py-3 text-yellow-500 font-arcade text-lg transition-all">1000</button>
+                            <button id="bet-5000" onclick="setBet(5000)" class="card-bg border-2 border-[#1F2937] rounded-lg py-3 text-yellow-500 font-arcade text-lg transition-all">5000</button>
+                        </div>
+                    </div>
+
+                    <button onclick="startMatchmaking()" id="btn-main-action" class="mt-4 w-full bg-gradient-to-b from-[#D97706] to-[#92400E] hover:from-[#F59E0B] hover:to-[#B45309] text-white font-arcade text-2xl py-5 rounded-2xl shadow-[0_5px_0_#78350F,0_10px_20px_rgba(0,0,0,0.5)] active:shadow-[0_0px_0_#78350F] active:translate-y-[5px] transition-all uppercase tracking-widest border border-orange-500/50">
+                        Procurar Oponente
+                    </button>
+                </div>
+            </div>
+
+            <!-- ============================== -->
+            <!-- ABA 2: LOJA (MERCADO) -->
+            <!-- ============================== -->
+            <div id="tab-loja" class="hidden flex-col px-4 mt-4 animate-fade-in">
+                 <div class="mb-4">
+                    <h1 class="font-arcade text-3xl text-white italic drop-shadow-md tracking-wider">MERCADO</h1>
+                    <p class="text-[10px] text-blue-400 font-bold tracking-widest uppercase">ADQUIRA NOVOS PORCOS E SUPRIMENTOS</p>
+                </div>
+                <div>
+                    <h3 class="font-arcade text-yellow-500 text-sm tracking-wide mb-3 flex items-center gap-2">🧪 SUPRIMENTOS DE COMBATE</h3>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="bg-[#111726] border border-gray-800 rounded-xl p-4 flex flex-col items-center shadow-lg transition-transform hover:scale-105">
+                            <span class="text-4xl mb-3 drop-shadow-lg animate-float">🧪</span>
+                            <span class="font-black text-white text-[10px] uppercase tracking-widest mb-1 text-center">Poção de HP</span>
+                            <span class="font-arcade text-yellow-400 text-sm mb-4">2000 PFC</span>
+                            <button onclick="Store.buy('hp_potion', 2000, 'Poção de HP')" class="w-full bg-gradient-to-b from-gray-800 to-[#060913] border border-gray-600 hover:border-yellow-400 text-gray-400 hover:text-yellow-400 font-arcade text-[12px] py-2.5 rounded-lg active:scale-95 transition-all uppercase tracking-wider">COMPRAR</button>
+                        </div>
+                        <div class="bg-[#111726] border border-gray-800 rounded-xl p-4 flex flex-col items-center shadow-lg transition-transform hover:scale-105">
+                            <span class="text-4xl mb-3 drop-shadow-lg animate-float" style="animation-delay: 0.5s;">⚡</span>
+                            <span class="font-black text-white text-[10px] uppercase tracking-widest mb-1 text-center">Energia Extra</span>
+                            <span class="font-arcade text-yellow-400 text-sm mb-4">1500 PFC</span>
+                            <button onclick="Store.buy('energy', 1500, 'Energia Extra')" class="w-full bg-gradient-to-b from-gray-800 to-[#060913] border border-gray-600 hover:border-yellow-400 text-gray-400 hover:text-yellow-400 font-arcade text-[12px] py-2.5 rounded-lg active:scale-95 transition-all uppercase tracking-wider">COMPRAR</button>
+                        </div>
+                        <div class="bg-[#111726] border border-gray-800 rounded-xl p-4 flex flex-col items-center shadow-lg transition-transform hover:scale-105 col-span-2">
+                            <span class="text-4xl mb-3 drop-shadow-lg animate-float" style="animation-delay: 1s;">🛡️</span>
+                            <span class="font-black text-white text-[10px] uppercase tracking-widest mb-1 text-center">Escudo de Prata</span>
+                            <span class="font-arcade text-yellow-400 text-sm mb-4">2000 PFC</span>
+                            <button onclick="Store.buy('shield', 2000, 'Escudo de Prata')" class="w-full bg-gradient-to-b from-gray-800 to-[#060913] border border-gray-600 hover:border-yellow-400 text-gray-400 hover:text-yellow-400 font-arcade text-[12px] py-2.5 rounded-lg active:scale-95 transition-all uppercase tracking-wider">COMPRAR</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-8 mb-6">
+                    <h3 class="font-arcade text-yellow-500 text-sm tracking-wide mb-3 uppercase">🐷 NOVOS PORCOS</h3>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="bg-[#111726] border border-gray-800 rounded-xl p-4 flex flex-col items-center shadow-lg transition-transform hover:scale-105"><div id="store-pig-fogo" class="w-24 h-24 mb-2 animate-float"></div><span class="font-black text-white text-xs uppercase tracking-widest mb-1">FOGO</span><span class="font-arcade text-yellow-400 text-sm mb-4">15000 PFC</span><button onclick="Store.buyPig('fogo', 15000)" class="w-full bg-gradient-to-b from-yellow-400 to-[#D97706] hover:from-yellow-300 hover:to-[#B45309] border border-yellow-600 text-black font-arcade text-[12px] py-2.5 rounded-lg active:scale-95 transition-all uppercase tracking-wider shadow-[0_3px_0_#92400E]">COMPRAR</button></div>
+                        <div class="bg-[#111726] border border-gray-800 rounded-xl p-4 flex flex-col items-center shadow-lg transition-transform hover:scale-105"><div id="store-pig-agua" class="w-24 h-24 mb-2 animate-float" style="animation-delay: 0.3s;"></div><span class="font-black text-white text-xs uppercase tracking-widest mb-1">ÁGUA</span><span class="font-arcade text-yellow-400 text-sm mb-4">12000 PFC</span><button onclick="Store.buyPig('agua', 12000)" class="w-full bg-gradient-to-b from-yellow-400 to-[#D97706] hover:from-yellow-300 hover:to-[#B45309] border border-yellow-600 text-black font-arcade text-[12px] py-2.5 rounded-lg active:scale-95 transition-all uppercase tracking-wider shadow-[0_3px_0_#92400E]">COMPRAR</button></div>
+                        <div class="bg-[#111726] border border-gray-800 rounded-xl p-4 flex flex-col items-center shadow-lg transition-transform hover:scale-105"><div id="store-pig-terra" class="w-24 h-24 mb-2 animate-float" style="animation-delay: 0.6s;"></div><span class="font-black text-white text-xs uppercase tracking-widest mb-1">TERRA</span><span class="font-arcade text-yellow-400 text-sm mb-4">10000 PFC</span><button onclick="Store.buyPig('terra', 10000)" class="w-full bg-gradient-to-b from-yellow-400 to-[#D97706] hover:from-yellow-300 hover:to-[#B45309] border border-yellow-600 text-black font-arcade text-[12px] py-2.5 rounded-lg active:scale-95 transition-all uppercase tracking-wider shadow-[0_3px_0_#92400E]">COMPRAR</button></div>
+                        <div class="bg-[#111726] border border-gray-800 rounded-xl p-4 flex flex-col items-center shadow-lg transition-transform hover:scale-105"><div id="store-pig-ar" class="w-24 h-24 mb-2 animate-float" style="animation-delay: 0.9s;"></div><span class="font-black text-white text-xs uppercase tracking-widest mb-1">AR</span><span class="font-arcade text-yellow-400 text-sm mb-4">11000 PFC</span><button onclick="Store.buyPig('ar', 11000)" class="w-full bg-gradient-to-b from-yellow-400 to-[#D97706] hover:from-yellow-300 hover:to-[#B45309] border border-yellow-600 text-black font-arcade text-[12px] py-2.5 rounded-lg active:scale-95 transition-all uppercase tracking-wider shadow-[0_3px_0_#92400E]">COMPRAR</button></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ============================== -->
+            <!-- ABA 3: MOCHILA -->
+            <!-- ============================== -->
+            <div id="tab-mochila" class="hidden flex-col px-4 mt-4 animate-fade-in">
+                <div class="mb-4"><h1 class="font-arcade text-3xl text-white italic tracking-wider">MINHA MOCHILA</h1><p class="text-[10px] text-blue-400 font-bold uppercase tracking-widest">GERENCIE SEU TIME DE COMBATE</p></div>
+                <div>
+                    <h3 class="font-arcade text-yellow-500 text-sm tracking-wide mb-3 flex items-center gap-2">🧪 SUPRIMENTOS DE COMBATE</h3>
+                    <div id="mochila-items-container" class="grid grid-cols-2 gap-4"></div>
+                </div>
+                <div class="mt-8 mb-6">
+                    <div class="flex justify-between items-center mb-3"><h3 class="font-arcade text-yellow-500 text-sm tracking-wide uppercase">❓ MEUS PORCOS</h3><span id="mochila-pig-count" class="text-xs text-gray-400 font-bold">1/4</span></div>
+                    <div class="flex flex-col gap-4" id="mochila-pigs-container"></div>
+                </div>
+            </div>
+
+            <!-- ============================== -->
+            <!-- ABA 4: LABORATÓRIO -->
+            <!-- ============================== -->
+            <div id="tab-lab" class="hidden flex-col px-4 mt-4 animate-fade-in">
+                <div class="mb-4 text-center">
+                    <h1 class="font-arcade text-3xl text-yellow-500 italic tracking-wider drop-shadow-md">LABORATÓRIO</h1>
+                    <p class="text-[10px] text-gray-400 font-bold uppercase tracking-widest mt-1">Combine DNA para criar porcos lendários</p>
+                </div>
+                
+                <div class="bg-[#111726] border border-gray-800 rounded-2xl p-6 shadow-2xl flex flex-col items-center relative overflow-hidden mb-6">
+                    <div class="absolute top-0 left-1/2 -translate-x-1/2 w-32 h-32 bg-yellow-500/10 rounded-full blur-3xl pointer-events-none"></div>
+                    
+                    <div class="flex flex-col items-center gap-4 w-full relative z-10">
+                        <div id="lab-slot-1" onclick="LabSystem.unselect(1)" class="w-24 h-24 border-2 border-dashed border-gray-600 rounded-2xl flex items-center justify-center cursor-pointer hover:border-yellow-500 transition-colors bg-[#060913]"><span class="text-gray-600 text-3xl font-black">+</span></div>
+                        <div class="text-yellow-500 text-2xl font-black animate-pulse">⚡</div>
+                        <div id="lab-slot-2" onclick="LabSystem.unselect(2)" class="w-24 h-24 border-2 border-dashed border-gray-600 rounded-2xl flex items-center justify-center cursor-pointer hover:border-yellow-500 transition-colors bg-[#060913]"><span class="text-gray-600 text-3xl font-black">+</span></div>
+                    </div>
+                    
+                    <div class="w-full bg-[#060913] border border-gray-800 rounded-xl p-4 mt-6 text-center shadow-inner">
+                        <span class="text-[10px] text-gray-500 font-bold uppercase tracking-widest block mb-2">Custo da Fusão</span>
+                        <span class="font-arcade text-2xl text-yellow-500 drop-shadow-md">5000 PFC</span>
+                        <button onclick="LabSystem.fuse()" class="w-full mt-4 bg-gradient-to-b from-yellow-500 to-[#D97706] hover:from-yellow-400 hover:to-[#B45309] text-black font-arcade text-lg py-3 rounded-lg shadow-[0_4px_0_#92400E] active:translate-y-[4px] active:shadow-none transition-all uppercase tracking-widest">
+                            Fusionar DNA
+                        </button>
+                    </div>
+                </div>
+
+                <div>
+                    <h3 class="font-arcade text-blue-400 text-sm tracking-wide mb-3 uppercase">Selecione para Fusão</h3>
+                    <div class="grid grid-cols-4 gap-2" id="lab-inventory-container"></div>
+                </div>
+                
+                <div class="mt-8 mb-6">
+                    <h3 class="font-arcade text-gray-400 text-sm tracking-wide mb-3 uppercase flex items-center gap-2"><i data-lucide="history" class="w-4 h-4"></i> Histórico de Fusões</h3>
+                    <div class="flex flex-col gap-3" id="lab-history-container">
+                        <div class="text-center text-gray-600 font-bold text-[10px] uppercase py-4">Nenhuma fusão realizada ainda.</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ============================== -->
+            <!-- ABA 5: MAIS (OPÇÕES) - NOVO -->
+            <!-- ============================== -->
+            <div id="tab-mais" class="hidden flex-col px-4 mt-4 animate-fade-in">
+                <div class="mb-6 text-center">
+                    <h1 class="font-arcade text-3xl text-yellow-500 italic tracking-wider drop-shadow-md">MAIS OPÇÕES</h1>
+                    <p class="text-[10px] text-gray-400 font-bold uppercase tracking-widest mt-1">Sua conta e comunidade</p>
+                </div>
+
+                <div class="flex flex-col gap-3">
+                    <button onclick="Ranking.open()" class="bg-[#111726] border border-gray-800 rounded-xl p-4 flex items-center justify-between shadow-lg hover:border-yellow-500 active:scale-95 transition-all">
+                        <div class="flex items-center gap-4">
+                            <div class="w-10 h-10 rounded-full bg-yellow-500/10 border border-yellow-500/30 flex items-center justify-center text-yellow-500"><i data-lucide="bar-chart-2" class="w-5 h-5"></i></div>
+                            <div class="flex flex-col items-start"><span class="font-arcade text-white tracking-widest uppercase">Ranking</span><span class="text-[9px] text-gray-500 font-bold uppercase">Top 10 Jogadores</span></div>
+                        </div>
+                        <i data-lucide="chevron-right" class="text-gray-600 w-5 h-5"></i>
+                    </button>
+
+                    <button onclick="Support.open()" class="bg-[#111726] border border-gray-800 rounded-xl p-4 flex items-center justify-between shadow-lg hover:border-blue-500 active:scale-95 transition-all">
+                        <div class="flex items-center gap-4">
+                            <div class="w-10 h-10 rounded-full bg-blue-500/10 border border-blue-500/30 flex items-center justify-center text-blue-500"><i data-lucide="headset" class="w-5 h-5"></i></div>
+                            <div class="flex flex-col items-start"><span class="font-arcade text-white tracking-widest uppercase">AI Support</span><span class="text-[9px] text-gray-500 font-bold uppercase">Suporte e Comunidade</span></div>
+                        </div>
+                        <i data-lucide="chevron-right" class="text-gray-600 w-5 h-5"></i>
+                    </button>
+
+                    <button onclick="Wallet.open()" class="bg-[#111726] border border-gray-800 rounded-xl p-4 flex items-center justify-between shadow-lg hover:border-green-500 active:scale-95 transition-all">
+                        <div class="flex items-center gap-4">
+                            <div class="w-10 h-10 rounded-full bg-green-500/10 border border-green-500/30 flex items-center justify-center text-green-500"><i data-lucide="wallet" class="w-5 h-5"></i></div>
+                            <div class="flex flex-col items-start"><span class="font-arcade text-white tracking-widest uppercase">Wallet</span><span class="text-[9px] text-gray-500 font-bold uppercase">Gerenciar fundos</span></div>
+                        </div>
+                        <i data-lucide="chevron-right" class="text-gray-600 w-5 h-5"></i>
+                    </button>
+
+                    <button onclick="Settings.logout()" class="bg-[#1A1111] border border-red-900/50 rounded-xl p-4 flex items-center justify-between shadow-lg hover:bg-[#2A1111] active:scale-95 transition-all mt-4">
+                        <div class="flex items-center gap-4">
+                            <div class="w-10 h-10 rounded-full bg-red-500/10 flex items-center justify-center text-red-500"><i data-lucide="log-out" class="w-5 h-5"></i></div>
+                            <span class="font-arcade text-red-500 tracking-widest uppercase text-lg">Sair da Conta</span>
+                        </div>
+                    </button>
+
+                    <button onclick="returnToSite()" class="w-full mt-4 bg-gradient-to-b from-gray-700 to-gray-900 hover:from-gray-600 hover:to-gray-800 text-white font-arcade text-lg py-4 rounded-xl shadow-[0_4px_0_#374151] active:translate-y-[4px] active:shadow-none transition-all uppercase tracking-widest border border-gray-600 flex items-center justify-center gap-2">
+                        <i data-lucide="arrow-left-circle" class="w-5 h-5"></i> Retorno ao Site
+                    </button>
+                </div>
+            </div>
+
+        </div> 
+
+        <!-- NAV BAR -->
+        <div class="absolute bottom-0 left-0 w-full h-20 bg-[#060913] border-t border-gray-800 flex justify-around items-end pb-3 px-2 z-50">
+            <button onclick="switchTab('loja')" id="nav-loja" class="flex flex-col items-center gap-1 text-gray-500 w-16 mb-1 transition-colors"><i data-lucide="store" class="w-5 h-5"></i><span class="text-[10px] font-bold uppercase">Loja</span></button>
+            <button onclick="switchTab('mochila')" id="nav-mochila" class="flex flex-col items-center gap-1 text-gray-500 w-16 mb-1 transition-colors"><i data-lucide="backpack" class="w-5 h-5"></i><span class="text-[10px] font-bold uppercase">Mochila</span></button>
+            <div class="relative w-20 flex justify-center h-full"><button onclick="switchTab('main')" id="nav-luta" class="absolute -top-4 w-16 h-16 rounded-full bg-gradient-to-b from-[#FBBF24] to-[#F59E0B] border-[3px] border-[#060913] flex flex-col items-center justify-center text-black z-20 shadow-[0_0_25px_rgba(245,158,11,1)]"><i data-lucide="swords" class="w-7 h-7 mb-0.5"></i><span class="text-[10px] font-arcade uppercase">Luta</span></button></div>
+            <button onclick="switchTab('lab')" id="nav-lab" class="flex flex-col items-center gap-1 text-gray-500 w-16 mb-1 transition-colors"><i data-lucide="flask-conical" class="w-5 h-5"></i><span class="text-[10px] font-bold uppercase">Lab</span></button>
+            <button onclick="switchTab('mais')" id="nav-mais" class="flex flex-col items-center gap-1 text-gray-500 w-16 mb-1 transition-colors"><i data-lucide="menu" class="w-5 h-5"></i><span class="text-[10px] font-bold uppercase">Mais</span></button>
+        </div>
+
+        <!-- ============================== -->
+        <!-- MODAIS DE UTILIDADE (WALLET, RANKING, SUPPORT ETC) -->
+        <!-- ============================== -->
+        
+        <!-- MODAL WALLET -->
+        <div id="modal-wallet" class="absolute inset-0 bg-[#060913]/95 backdrop-blur-sm z-[999] hidden flex-col items-center justify-center p-4">
+            <div class="bg-[#090D1A] border border-gray-700 w-full max-w-sm rounded-2xl p-5 shadow-2xl flex flex-col gap-4 animate-fade-in">
+                <div class="flex justify-between items-center border-b border-gray-800 pb-3">
+                    <h2 class="font-arcade text-xl text-white tracking-widest uppercase">Carteira Digital</h2>
+                    <button onclick="Wallet.close()" class="text-gray-400 hover:text-white transition-colors"><i data-lucide="x" class="w-6 h-6"></i></button>
+                </div>
+                <div class="bg-[#111726] border border-gray-700 rounded-xl p-6 flex flex-col items-center justify-center shadow-inner relative overflow-hidden">
+                    <div class="absolute -top-10 -right-10 w-24 h-24 bg-yellow-500/10 rounded-full blur-xl pointer-events-none"></div>
+                    <span class="text-[10px] text-gray-400 font-bold uppercase tracking-widest mb-2 relative z-10">Saldo Disponível</span>
+                    <span class="font-arcade text-4xl text-yellow-400 drop-shadow-md relative z-10"><span id="wallet-modal-pfc">25000</span> PFC</span>
+                    <span class="text-xs text-gray-500 font-bold mt-2 relative z-10" id="wallet-modal-usd">≈ $25.00 USD</span>
+                </div>
+                <div>
+                    <span class="text-[10px] text-gray-400 font-bold uppercase tracking-widest mb-2 block">Rede para Depósito</span>
+                    <div class="grid grid-cols-3 gap-2">
+                        <button class="bg-[#1E293B] border border-yellow-500 rounded-lg py-2 flex flex-col items-center justify-center text-white text-[10px] font-bold shadow-[0_0_10px_rgba(234,179,8,0.2)]"><span>USDC</span><span class="text-gray-400 text-[8px]">Arbitrum</span></button>
+                        <button class="bg-[#111726] border border-gray-700 hover:border-gray-500 rounded-lg py-2 flex flex-col items-center justify-center text-white text-[10px] font-bold transition-colors"><span>USDT</span><span class="text-gray-400 text-[8px]">Polygon</span></button>
+                        <button class="bg-[#111726] border border-gray-700 hover:border-gray-500 rounded-lg py-2 flex flex-col items-center justify-center text-white text-[10px] font-bold transition-colors"><span>USDT</span><span class="text-gray-400 text-[8px]">BEP-20</span></button>
+                    </div>
+                </div>
+                <div class="bg-[#111726] border border-gray-700 rounded-xl p-4 flex flex-col items-center relative">
+                    <div class="w-10 h-10 rounded-full border-2 border-white/20 bg-white/5 flex items-center justify-center mb-3"><i data-lucide="qr-code" class="w-5 h-5 text-white"></i></div>
+                    <span class="text-[10px] text-gray-400 font-bold uppercase tracking-widest mb-2">Endereço</span>
+                    <div class="w-full bg-[#060913] border border-gray-800 rounded px-3 py-3 text-center text-xs text-gray-300 font-mono mb-3 truncate">0x7A1bA29cD4F9cE4...</div>
+                    <button onclick="Wallet.copyAddress()" class="text-yellow-500 text-[10px] font-bold uppercase tracking-widest hover:text-yellow-400 active:scale-95 transition-all">Copiar Endereço</button>
+                </div>
+                <div class="bg-[#1a1105] border border-yellow-700/50 rounded-lg p-3 text-center">
+                    <p class="text-[9px] text-yellow-500 tracking-wide leading-tight"><strong class="font-black uppercase">Conversão:</strong> $1.00 USD = 1000 PFC.<br>CRÉDITO AUTOMÁTICO APÓS 1 CONFIRMAÇÃO.</p>
+                </div>
+                <div class="flex gap-3 mt-1">
+                    <button onclick="Wallet.simular()" class="flex-1 bg-green-600 hover:bg-green-500 text-white font-arcade py-3 rounded-xl shadow-[0_3px_0_#166534] active:translate-y-[3px] active:shadow-none transition-all uppercase tracking-widest text-[11px]">SIMULAR</button>
+                    <button onclick="Wallet.sacar()" class="flex-1 bg-gray-700 hover:bg-gray-600 text-white font-arcade py-3 rounded-xl shadow-[0_3px_0_#374151] active:translate-y-[3px] active:shadow-none transition-all uppercase tracking-widest text-[11px]">SACAR</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- MODAL RANKING -->
+        <div id="modal-ranking" class="absolute inset-0 bg-[#060913]/95 backdrop-blur-sm z-[999] hidden flex-col items-center justify-center p-4">
+            <div class="bg-[#090D1A] border border-gray-700 w-full max-w-sm h-[85vh] rounded-2xl flex flex-col overflow-hidden animate-fade-in shadow-2xl">
+                <div class="flex justify-between items-center p-5 border-b border-gray-800">
+                    <div class="flex items-center gap-2 text-yellow-500"><i data-lucide="bar-chart-2" class="w-6 h-6"></i><h2 class="font-arcade text-xl uppercase tracking-widest">Ranking Global</h2></div>
+                    <button onclick="Ranking.close()" class="text-gray-400 hover:text-white transition-colors"><i data-lucide="x" class="w-6 h-6"></i></button>
+                </div>
+                
+                <div class="bg-[#1A1105] border-b border-yellow-900/50 p-4 text-center">
+                    <p class="text-[10px] text-yellow-500 font-bold uppercase tracking-widest">Sua Posição Atual</p>
+                    <h3 class="font-arcade text-3xl text-white drop-shadow-md mt-1">#1.402</h3>
+                    <p class="text-[9px] text-gray-400 mt-1 uppercase">Continue lutando para subir no rank!</p>
+                </div>
+
+                <div class="flex-1 overflow-y-auto p-4 space-y-2" id="ranking-list-container">
+                    <!-- Gerado por JS (Top 10) -->
+                </div>
+            </div>
+        </div>
+
+        <!-- MODAL SUPPORT (AI & HUMAN) -->
+        <div id="modal-support" class="absolute inset-0 bg-[#060913]/95 backdrop-blur-sm z-[999] hidden flex-col items-center justify-center p-4">
+            <div class="bg-[#090D1A] border border-gray-700 w-full max-w-sm rounded-2xl flex flex-col overflow-hidden animate-fade-in shadow-2xl">
+                <div class="flex justify-between items-center p-5 border-b border-gray-800 bg-[#111726]">
+                    <div class="flex items-center gap-2 text-blue-500"><i data-lucide="headset" class="w-6 h-6"></i><h2 class="font-arcade text-xl uppercase tracking-widest text-white">Central de Suporte</h2></div>
+                    <button onclick="Support.close()" class="text-gray-400 hover:text-white transition-colors"><i data-lucide="x" class="w-6 h-6"></i></button>
+                </div>
+                
+                <div class="p-5 flex flex-col gap-6">
+                    <!-- Telegram -->
+                    <div class="bg-[#111726] border border-blue-900/50 rounded-xl p-5 text-center shadow-lg">
+                        <div class="w-12 h-12 bg-blue-500 text-white rounded-full flex items-center justify-center mx-auto mb-3 shadow-[0_0_15px_rgba(59,130,246,0.5)]"><i data-lucide="send" class="w-6 h-6 -ml-1"></i></div>
+                        <h3 class="font-arcade text-lg text-white tracking-widest uppercase mb-1">Comunidade Oficial</h3>
+                        <p class="text-[10px] text-gray-400 mb-4 uppercase">Participe do nosso grupo no Telegram para dicas e novidades.</p>
+                        <button onclick="Store.showToast('Redirecionando para o Telegram...')" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs py-3 rounded-lg uppercase tracking-wider transition-colors active:scale-95 shadow-md">Entrar no Grupo</button>
+                    </div>
+
+                    <!-- Fila de Suporte -->
+                    <div class="bg-[#111726] border border-gray-800 rounded-xl p-5 text-center shadow-lg">
+                        <div class="w-12 h-12 bg-gray-800 text-gray-400 rounded-full flex items-center justify-center mx-auto mb-3"><i data-lucide="users" class="w-6 h-6"></i></div>
+                        <h3 class="font-arcade text-lg text-white tracking-widest uppercase mb-1">Suporte Humano</h3>
+                        <div id="support-queue-status" class="bg-[#060913] border border-gray-700 rounded p-2 mb-4">
+                            <p class="text-[10px] text-gray-400 uppercase">Status da Fila atual</p>
+                            <p class="text-yellow-500 font-black text-sm uppercase mt-1">2 Usuários na frente</p>
+                        </div>
+                        <button onclick="Support.joinQueue()" id="btn-join-queue" class="w-full bg-gray-700 hover:bg-gray-600 text-white font-bold text-xs py-3 rounded-lg uppercase tracking-wider transition-colors active:scale-95 shadow-md">Entrar na Fila</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- MODAL DESAFIAR AMIGO -->
+        <div id="modal-challenge" class="absolute inset-0 bg-[#060913]/95 backdrop-blur-md z-[999] hidden flex-col items-center justify-center p-4">
+            <div class="bg-[#090D1A] border border-gray-700 w-full max-w-sm rounded-2xl p-6 shadow-2xl flex flex-col items-center relative animate-fade-in">
+                <button onclick="Challenge.close()" class="absolute top-4 right-4 text-gray-400 hover:text-white transition-colors"><i data-lucide="x" class="w-6 h-6"></i></button>
+                <h2 class="font-arcade text-2xl text-white tracking-widest uppercase mt-2 mb-1 text-center">Desafiar Oponente</h2>
+                <p class="text-[10px] text-gray-400 font-bold mb-6 text-center">Envie este QR Code ou Link para um amigo</p>
+                <div class="bg-white p-3 rounded-2xl mb-6 shadow-[0_0_20px_rgba(255,255,255,0.1)]">
+                    <img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=https://pigfight.app/challenge" alt="QR Code" class="w-48 h-48 rounded-lg">
+                </div>
+                <button onclick="Challenge.copyLink()" class="w-full bg-[#111726] border border-gray-600 hover:border-gray-500 text-gray-300 hover:text-white font-bold text-sm py-4 rounded-xl flex justify-center items-center gap-2 transition-all shadow-inner active:scale-95">
+                    <i data-lucide="link" class="w-4 h-4"></i> Copiar Link
+                </button>
+            </div>
+        </div>
+
+        <!-- MODAL CONFIGURAÇÕES -->
+        <div id="modal-settings" class="absolute inset-0 bg-[#060913]/95 backdrop-blur-md z-[999] hidden flex-col items-center justify-center p-4">
+            <div class="bg-[#090D1A] border border-gray-700 w-full max-w-sm rounded-2xl p-6 shadow-2xl flex flex-col animate-fade-in relative">
+                <h2 class="font-arcade text-2xl text-white tracking-widest uppercase mb-6 text-center drop-shadow-md">Configurações</h2>
+                <div class="flex flex-col gap-4 mb-6">
+                    <div class="bg-[#111726] border border-gray-800 rounded-xl p-4 flex justify-between items-center shadow-inner">
+                        <div class="flex items-center gap-3 text-yellow-500 font-bold text-sm"><i data-lucide="volume-2" class="w-5 h-5"></i> Sons</div>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" value="" class="sr-only peer" checked>
+                            <div class="w-11 h-6 bg-gray-600 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-green-500"></div>
+                        </label>
+                    </div>
+                    <div class="bg-[#111726] border border-gray-800 rounded-xl p-4 flex justify-between items-center shadow-inner">
+                        <div class="flex items-center gap-3 text-yellow-500 font-bold text-sm"><i data-lucide="music" class="w-5 h-5"></i> Música 32-bit</div>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" value="" class="sr-only peer">
+                            <div class="w-11 h-6 bg-gray-600 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-green-500"></div>
+                        </label>
+                    </div>
+                    <div class="bg-[#111726] border border-gray-800 rounded-xl p-4 flex flex-col gap-2 shadow-inner">
+                        <span class="text-[10px] text-gray-500 font-bold uppercase tracking-widest">Idioma</span>
+                        <select class="bg-[#060913] border border-gray-700 text-white text-sm font-bold rounded-lg block w-full p-3 focus:ring-yellow-500 focus:border-yellow-500 outline-none transition-colors">
+                            <option value="pt-BR">Português (Brasil)</option>
+                            <option value="en">English</option>
+                            <option value="es">Español</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="flex flex-col gap-3">
+                    <button onclick="Settings.reset()" class="w-full bg-[#1A1111] border border-red-900/50 hover:bg-[#2A1111] text-red-500 font-black text-[11px] uppercase tracking-widest py-4 rounded-xl transition-all flex items-center justify-center gap-2 shadow-inner active:scale-95"><i data-lucide="trash-2" class="w-4 h-4"></i> Resetar Conta</button>
+                    <button onclick="Settings.logout()" class="w-full bg-[#111726] border border-gray-700 hover:bg-gray-800 text-white font-black text-[11px] uppercase tracking-widest py-4 rounded-xl transition-all flex items-center justify-center gap-2 shadow-inner active:scale-95"><i data-lucide="log-out" class="w-4 h-4"></i> Logout</button>
+                    <button onclick="Settings.close()" class="w-full bg-gradient-to-b from-yellow-400 to-[#D97706] hover:from-yellow-300 hover:to-[#B45309] text-black font-arcade text-lg uppercase tracking-widest py-4 rounded-xl transition-all shadow-[0_4px_0_#92400E] active:translate-y-1 active:shadow-none mt-2">Fechar</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- MODAL HISTÓRICO -->
+        <div id="modal-history" class="absolute inset-0 bg-[#060913]/95 backdrop-blur-sm z-[999] hidden flex-col items-center justify-center p-4">
+            <div class="bg-[#090D1A] border border-gray-700 w-full max-w-sm h-[85vh] rounded-2xl flex flex-col overflow-hidden animate-fade-in shadow-2xl">
+                <div class="flex justify-between items-center p-5 border-b border-gray-800">
+                    <h2 class="font-arcade text-xl text-yellow-500 uppercase tracking-widest">Histórico</h2>
+                    <button onclick="History.close()" class="text-gray-400 hover:text-white transition-colors"><i data-lucide="x" class="w-6 h-6"></i></button>
+                </div>
+                <div class="flex gap-2 p-4">
+                    <div class="flex-1 bg-[#111726] rounded-xl p-3 text-center border border-gray-800 shadow-inner">
+                        <span class="block text-[9px] text-gray-400 font-bold uppercase tracking-wider mb-1">Jogos</span>
+                        <span id="hist-total" class="font-arcade text-2xl text-white">0</span>
+                    </div>
+                    <div class="flex-1 bg-[#111726] rounded-xl p-3 text-center border border-gray-800 shadow-inner">
+                        <span class="block text-[9px] text-gray-400 font-bold uppercase tracking-wider mb-1">Vitórias</span>
+                        <span id="hist-wins" class="font-arcade text-2xl text-green-500">0</span>
+                    </div>
+                    <div class="flex-1 bg-[#111726] rounded-xl p-3 text-center border border-gray-800 shadow-inner">
+                        <span class="block text-[9px] text-gray-400 font-bold uppercase tracking-wider mb-1">Lucro Recente</span>
+                        <span id="hist-recent" class="font-arcade text-lg text-yellow-500 mt-1 block">0 PFC</span>
+                    </div>
+                </div>
+                <div id="history-list" class="flex-1 overflow-y-auto px-4 pb-4 space-y-3">
+                    <!-- Gerado pelo JS -->
+                </div>
+            </div>
+        </div>
+
+        <!-- MODAL TORNEIOS -->
+        <div id="modal-tournament" class="absolute inset-0 bg-[#060913]/95 backdrop-blur-sm z-[999] hidden flex-col items-center justify-center p-4">
+            <div class="bg-[#090D1A] border border-gray-700 w-full max-w-sm rounded-2xl p-5 shadow-2xl flex flex-col gap-4 animate-fade-in max-h-[85vh] overflow-y-auto">
+                <div class="flex justify-between items-center border-b border-gray-800 pb-3">
+                    <h2 class="font-arcade text-xl text-white tracking-widest uppercase">Torneios</h2>
+                    <button onclick="Tournament.close()" class="text-gray-400 hover:text-white transition-colors"><i data-lucide="x" class="w-6 h-6"></i></button>
+                </div>
+
+                <div class="flex bg-[#111726] rounded-lg p-1 border border-gray-800">
+                    <button onclick="Tournament.setTab('lobby')" id="btn-tourn-lobby" class="flex-1 bg-yellow-500 text-black font-bold text-xs py-2 rounded-md transition-colors">Lobby</button>
+                    <button onclick="Tournament.setTab('create')" id="btn-tourn-create" class="flex-1 text-gray-400 font-bold text-xs py-2 rounded-md transition-colors">Criar</button>
+                </div>
+
+                <!-- Tab Criar -->
+                <div id="tourn-tab-create" class="hidden flex-col gap-4 mt-2">
+                    <div class="bg-[#111726] border border-gray-800 rounded-xl p-5 shadow-inner">
+                        <label class="text-[10px] text-yellow-500 font-bold uppercase tracking-widest mb-3 block text-center">Taxa de Inscrição Mínima</label>
+                        <input type="number" id="tourn-fee" value="1000" min="1000" step="100" class="w-full bg-[#060913] border border-gray-700 text-white font-arcade text-xl p-3 rounded-lg outline-none focus:border-yellow-500 text-center transition-colors">
+                        <p class="text-[9px] text-gray-500 text-center mt-3 uppercase tracking-wider">Custo mínimo de 1000 PFC por participante.</p>
+                    </div>
+                    <button onclick="Tournament.create()" class="w-full bg-green-600 hover:bg-green-500 text-white font-arcade py-4 rounded-xl shadow-[0_4px_0_#166534] active:translate-y-1 active:shadow-none transition-all uppercase tracking-widest text-sm">Criar Torneio</button>
+                </div>
+
+                <!-- Tab Lobby -->
+                <div id="tourn-tab-lobby" class="flex flex-col gap-4 mt-2">
+                    <div class="bg-[#111726] border border-yellow-500/50 rounded-xl p-4 shadow-lg relative overflow-hidden">
+                        <div class="absolute -right-6 -top-6 w-20 h-20 bg-yellow-500/10 rounded-full blur-xl pointer-events-none"></div>
+                        <div class="flex justify-between items-start mb-3">
+                            <div>
+                                <span class="text-sm font-arcade text-white uppercase block tracking-wider">Copa PigFight #1</span>
+                                <span class="text-[10px] text-yellow-500 font-bold tracking-widest uppercase">1000 PFC Inscrição</span>
+                            </div>
+                            <span class="bg-[#060913] border border-gray-700 text-gray-300 text-[10px] px-2 py-1 rounded font-bold">4/8 Vagas</span>
+                        </div>
+                        <button onclick="Tournament.join(1000)" class="w-full bg-gradient-to-b from-yellow-400 to-[#D97706] hover:from-yellow-300 hover:to-[#B45309] text-black font-arcade text-[11px] py-2.5 rounded-lg mt-1 uppercase tracking-widest shadow-[0_3px_0_#92400E] active:translate-y-[3px] active:shadow-none transition-all">Entrar no Bracket</button>
+                    </div>
+
+                    <div class="mt-2 bg-[#111726] border border-gray-800 rounded-xl p-4 text-center shadow-inner">
+                        <h4 class="text-[10px] text-gray-500 font-bold uppercase tracking-widest mb-4">Diagrama: Oitavas a Final</h4>
+                        <div class="flex justify-between items-center px-2">
+                            <div class="flex flex-col gap-3">
+                                <div class="w-10 h-8 bg-gray-800 border border-gray-600 rounded flex items-center justify-center text-[10px]">1</div>
+                                <div class="w-10 h-8 bg-gray-800 border border-gray-600 rounded flex items-center justify-center text-[10px]">2</div>
+                            </div>
+                            <div class="w-4 border-t-2 border-r-2 border-b-2 border-gray-600 h-10 -ml-1"></div>
+                            <div class="w-10 border-t-2 border-gray-600"></div>
+                            <div class="relative w-12 h-12 bg-gradient-to-br from-yellow-400 to-yellow-600 border-2 border-yellow-300 rounded-full flex items-center justify-center text-2xl shadow-[0_0_15px_rgba(234,179,8,0.6)] z-10">👑</div>
+                            <div class="w-10 border-t-2 border-gray-600"></div>
+                            <div class="w-4 border-t-2 border-l-2 border-b-2 border-gray-600 h-10 -mr-1"></div>
+                            <div class="flex flex-col gap-3">
+                                <div class="w-10 h-8 bg-gray-800 border border-gray-600 rounded flex items-center justify-center text-[10px]">3</div>
+                                <div class="w-10 h-8 bg-gray-800 border border-gray-600 rounded flex items-center justify-center text-[10px]">4</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ============================== -->
+        <!-- MODAIS DE BATALHA (MATCHMAKING, SORTEIO E ENGINE) -->
+        <!-- ============================== -->
+        
+        <div id="modal-matchmaking" class="absolute inset-0 bg-[#060913]/95 backdrop-blur-md z-[100] hidden flex-col items-center justify-center p-6">
+            <div id="match-radar" class="relative w-32 h-32 rounded-full border-2 border-yellow-500/30 flex items-center justify-center mb-8">
+                <div class="absolute inset-0 rounded-full border-2 border-yellow-500 animate-ping opacity-75"></div>
+                <span class="text-4xl animate-pulse">🐷</span>
+            </div>
+            <h2 id="match-status" class="font-arcade text-2xl text-yellow-500 uppercase tracking-widest mb-2 text-center drop-shadow-lg">Buscando...</h2>
+            <p id="match-desc" class="text-gray-400 text-sm font-bold uppercase tracking-wider text-center">Procurando um adversário digno</p>
+            
+            <div id="match-found" class="hidden flex-col items-center w-full mt-6 animate-fade-in">
+                <div class="bg-[#111726] border border-gray-700 p-4 rounded-xl w-full shadow-lg">
+                    <div id="match-found-content"></div>
+                    <div class="text-right mt-4 border-t border-gray-800 pt-2">
+                        <span class="text-[10px] text-gray-400 block font-bold uppercase tracking-wider">Sua Aposta</span>
+                        <span id="match-bet" class="font-arcade text-green-500 text-lg">100</span>
+                    </div>
+                </div>
+                <button onclick="startArenaSort()" class="mt-8 w-full bg-gradient-to-b from-green-600 to-green-800 hover:from-green-500 hover:to-green-700 text-white font-arcade text-xl py-4 rounded-xl shadow-[0_5px_0_#14532D] active:shadow-[0_0px_0_#14532D] active:translate-y-[5px] transition-all uppercase tracking-widest border border-green-500/50">
+                    Entrar na Arena!
+                </button>
+            </div>
+        </div>
+
+        <div id="screen-sorteio" class="absolute inset-0 z-[150] bg-[#060913] hidden flex-col items-center justify-center">
+            <p class="text-gray-400 text-sm tracking-widest uppercase mb-10 font-bold">SORTEANDO ARENA...</p>
+            <div id="sorteio-container" class="relative w-48 h-48 flex items-center justify-center">
+                <div class="absolute inset-0 rounded-full bg-blue-500/20 blur-2xl animate-pulse"></div>
+                <div id="sorteio-icon" class="text-8xl drop-shadow-[0_0_30px_rgba(255,255,255,0.5)] transform transition-transform duration-100">🌊</div>
+            </div>
+            <h2 id="sorteio-name" class="font-arcade text-5xl text-yellow-400 mt-8 uppercase tracking-widest drop-shadow-[0_5px_5px_rgba(0,0,0,0.8)]">LAGOA</h2>
+        </div>
+
+        <div id="screen-battle" class="absolute inset-0 z-[200] bg-hex-pattern hidden flex-col overflow-hidden">
+            <div class="absolute inset-0 flex items-center justify-center pointer-events-none z-0"><span class="font-arcade text-9xl text-white opacity-5 italic -rotate-12">VS</span></div>
+            <div id="b-log" class="absolute top-24 left-1/2 transform -translate-x-1/2 text-[11px] font-bold text-yellow-300 bg-black/80 px-6 py-2 rounded-full text-center min-w-[200px] uppercase tracking-wider border border-gray-700 shadow-2xl transition-all z-50">PREPARE-SE!</div>
+            <div id="strike-fx" class="absolute z-[250] pointer-events-none text-8xl opacity-0 drop-shadow-[0_0_20px_rgba(255,255,255,0.8)]" style="left: 50%; top: 50%; transform: translate(-50%, -50%) scale(0);"></div>
+            <div class="absolute top-0 left-4 bg-gradient-to-b from-yellow-400 to-yellow-600 border-x-2 border-b-2 border-yellow-800 rounded-b-xl px-3 py-1.5 flex items-center gap-2 shadow-[0_5px_15px_rgba(0,0,0,0.5)] z-50"><span id="arena-buff-icon" class="text-2xl drop-shadow-md">🔥</span><div class="flex flex-col leading-none"><span class="text-[9px] font-black text-yellow-900 uppercase tracking-wider">Arena</span><span id="arena-buff-name" class="text-[13px] font-black text-black uppercase tracking-widest">FOGO</span></div></div>
+
+            <div class="w-full px-6 pt-12 z-10 relative">
+                <div class="flex justify-between items-end mb-1"><span class="font-bold text-xs text-red-400 uppercase tracking-widest" id="b-p2-name">ALVO INIMIGO</span><span class="text-[10px] text-red-400 font-bold" id="b-p2-hp-text">120/120</span></div>
+                <div class="h-2 w-full bg-[#111726] rounded border border-red-900 overflow-hidden shadow-[0_0_10px_rgba(220,38,38,0.3)]"><div id="b-p2-hp" class="h-full bg-red-600 bar-transition" style="width: 100%"></div></div>
+                <div id="b-p2-status" class="flex justify-end gap-1 mt-1 min-h-[16px]"></div>
+            </div>
+
+            <div id="battle-field" class="flex-1 relative w-full z-10 flex flex-col justify-around py-6 px-4">
+                <div id="cpu-team-container" class="flex justify-center items-end gap-4 w-full h-32 relative"></div>
+                <div id="player-team-container" class="flex justify-center items-end gap-4 w-full h-32 relative"></div>
+            </div>
+
+            <div class="w-full px-4 pb-6 z-20">
+                <div class="mb-3 px-2">
+                    <div class="h-2.5 w-full bg-[#111726] rounded-full border border-blue-900 overflow-hidden shadow-[0_0_15px_rgba(59,130,246,0.3)]"><div id="b-p1-hp" class="h-full bg-blue-500 bar-transition" style="width: 100%"></div></div>
+                    <div class="flex justify-between items-start mt-1 px-1"><span class="font-bold text-[10px] text-blue-400 uppercase tracking-widest" id="b-p1-name">SEU PORCO</span><span class="text-[10px] text-blue-400 font-bold" id="b-p1-hp-text">100/100 HP</span></div>
+                    <div id="b-p1-status" class="flex gap-1 mt-1 min-h-[16px] px-1"></div>
+                </div>
+                <div class="bg-[#111726]/95 border border-gray-700/50 rounded-2xl p-4 shadow-2xl backdrop-blur-sm">
+                    <div class="flex justify-between items-center mb-4"><h4 class="font-bold text-yellow-500 text-xs tracking-widest uppercase flex items-center gap-2">Ações de Combate <span id="b-timer" class="bg-red-500/20 text-red-400 text-[9px] px-1.5 py-0.5 rounded transition-colors w-7 text-center">10s</span></h4><button onclick="BattleEngine.toggleItemsPanel()" id="btn-combat-items-toggle" class="bg-gray-800 text-gray-300 text-[10px] font-bold px-3 py-1 rounded uppercase hover:bg-gray-700 transition-colors border border-gray-600">Itens</button></div>
+                    <div id="b-actions-panel" class="flex gap-3">
+                        <button onclick="BattleEngine.playerAction('attack')" class="flex-1 bg-gradient-to-br from-[#1E293B] to-[#0F172A] border-2 border-gray-600 hover:border-blue-400 rounded-xl p-3 flex flex-col items-center justify-center gap-2 transition-all active:scale-95 shadow-inner"><span class="font-arcade text-white text-sm tracking-wide">ATAQUE BÁSICO</span><div class="flex gap-2 text-[10px] font-bold"><span class="bg-yellow-500/20 text-yellow-500 px-1.5 rounded">1x</span><span class="bg-blue-500/20 text-blue-400 px-1.5 rounded">0 MP</span></div></button>
+                        <button id="btn-special" onclick="BattleEngine.playerAction('special')" class="flex-1 bg-gradient-to-br from-[#1E293B] to-[#0F172A] border-2 border-yellow-500/50 hover:border-yellow-400 rounded-xl p-3 flex flex-col items-center justify-center gap-2 transition-all active:scale-95 shadow-[0_0_15px_rgba(234,179,8,0.15)] opacity-50 cursor-not-allowed" disabled><span class="font-arcade text-white text-sm tracking-wide text-center leading-tight" id="btn-special-text">ERUPÇÃO<br>MÁXIMA</span><div class="flex gap-2 text-[10px] font-bold"><span class="bg-yellow-500/20 text-yellow-500 px-1.5 rounded">3.5x</span><span class="bg-blue-500/20 text-blue-400 px-1.5 rounded" id="sp-cost-text">100 MP</span></div></button>
+                    </div>
+                    <div id="b-items-panel" class="hidden gap-3 overflow-x-auto pb-2"></div>
+                </div>
+            </div>
+        </div>
+
+        <div id="screen-result" class="absolute inset-0 z-[250] bg-[#060913]/95 backdrop-blur-md hidden flex-col items-center justify-center p-4">
+            <div id="res-icon" class="text-6xl drop-shadow-lg mb-2">🏆</div>
+            <h1 id="res-title" class="font-arcade text-4xl text-green-500 uppercase tracking-widest drop-shadow-[0_2px_5px_rgba(0,0,0,0.8)]">VITÓRIA!</h1>
+            <div class="border border-gray-700 bg-[#111726]/80 rounded-xl w-full p-4 text-center mt-6 shadow-lg"><p class="text-[10px] text-gray-400 font-bold uppercase tracking-widest">Resultado Financeiro</p><p id="res-finance" class="font-arcade text-3xl text-green-500 my-1">+180 PFC</p><p id="res-finance-desc" class="text-[9px] text-gray-500 font-bold uppercase">Aposta: 100 | Prêmio: 180 (Lucro +80)</p></div>
+            <div class="bg-[#111726] border border-gray-700 rounded-lg w-full py-2 flex items-center justify-center gap-2 mt-3 shadow-inner"><span id="res-arena-icon" class="text-sm">📍</span><span id="res-arena-name" class="font-bold text-xs uppercase tracking-widest text-white">Vulcânica</span></div>
+            <div class="flex gap-3 w-full mt-3">
+                <div class="flex-1 bg-[#111726] border border-gray-700 rounded-xl p-3 flex flex-col items-center shadow-lg relative overflow-hidden"><div id="res-p1-glow" class="absolute inset-0 bg-blue-500/5 hidden"></div><span class="font-arcade text-blue-400 text-sm tracking-widest uppercase relative z-10">Seu Lider</span><div id="res-p1-svg" class="w-16 h-16 my-2 relative z-10"></div><div class="w-full text-[9px] text-gray-400 space-y-1.5 mb-2 relative z-10"><div class="flex justify-between border-b border-gray-800 pb-1"><span>Base</span><span id="r-p1-base" class="text-white font-bold">102</span></div></div></div>
+                <div class="flex-1 bg-[#111726] border border-gray-700 rounded-xl p-3 flex flex-col items-center shadow-lg relative overflow-hidden"><div id="res-p2-glow" class="absolute inset-0 bg-red-500/5 hidden"></div><span class="font-arcade text-gray-400 text-sm tracking-widest uppercase relative z-10">CPU Lider</span><div id="res-p2-svg" class="w-16 h-16 my-2 transform -scale-x-100 relative z-10"></div><div class="w-full text-[9px] text-gray-400 space-y-1.5 mb-2 relative z-10"><div class="flex justify-between border-b border-gray-800 pb-1"><span>Base</span><span id="r-p2-base" class="text-white font-bold">87</span></div></div></div>
+            </div>
+            <div class="text-gray-600 font-bold my-4">---</div>
+            <button onclick="resetGame()" class="w-full bg-gradient-to-b from-yellow-400 to-[#D97706] hover:from-yellow-300 hover:to-[#B45309] text-black font-arcade text-xl py-4 rounded-xl shadow-[0_5px_0_#92400E] active:shadow-[0_0px_0_#92400E] active:translate-y-[5px] transition-all uppercase tracking-widest border border-yellow-300">Jogar Novamente</button>
+        </div>
+
+    </div>
+
+    <script>
+        // Inicializa ícones
+        lucide.createIcons();
+
+        // ECONOMIA, INVENTÁRIO E HISTÓRICO GLOBAL
+        let walletPFC = 25000;
+        const inventory = { hp_potion: 5, energy: 3, shield: 2 }; 
+        const matchHistoryData = []; 
+        let labHistoryData = []; 
+        
+        // PORCOS POSSUÍDOS
+        let ownedPigs = [
+            { id: 101, lineage: 'fogo', paint: 'red', level: 1, xp: 0 },
+            { id: 102, lineage: 'agua', paint: 'blue', level: 2, xp: 120 },
+            { id: 103, lineage: 'terra', paint: 'green', level: 1, xp: 50 },
+            { id: 104, lineage: 'ar', paint: 'gold', level: 3, xp: 300 }
+        ];
+
+        // CONFIGURAÇÕES GLOBAIS
+        const state = { 
+            mode: '3V3', 
+            lineage: 'fogo', paint: 'red', bet: 1000,
+            team3v3: [101, 102, 103] 
+        };
+        
+        const dataConfig = { 
+            fogo: { name: 'FOGO', force: 100, spName: 'BOLA DE<br>FOGO', baseTail: 'fogo' }, 
+            terra: { name: 'TERRA', force: 95, spName: 'TERREMOTO<br>ESMAGADOR', baseTail: 'terra' }, 
+            agua: { name: 'ÁGUA', force: 90, spName: 'TSUNAMI<br>CURATIVO', baseTail: 'agua' }, 
+            ar: { name: 'AR', force: 85, spName: 'FURACÃO<br>FANTASMA', baseTail: 'ar' },
+            // NOVOS PORCOS FUNDIDOS:
+            calda_fogo: { name: 'CALDA FOGO', force: 104, spName: 'VAPOR<br>CURATIVO', baseTail: 'fogo', passive: 'calda_fogo' },
+            calda_agua: { name: 'CALDA ÁGUA', force: 103, spName: 'JATO<br>FERVENTE', baseTail: 'agua', passive: 'calda_agua' },
+            magma_bruto: { name: 'MAGMA BRUTO', force: 104, spName: 'ERUPÇÃO<br>BRUTA', baseTail: 'terra', passive: 'magma_bruto' },
+            chama_fantasma: { name: 'CHAMA FANT.', force: 103, spName: 'FOGO<br>FÁTUO', baseTail: 'fogo', passive: 'chama_fantasma' },
+            raiz_viva: { name: 'RAIZ VIVA', force: 104, spName: 'ESPINHOS<br>VITAIS', baseTail: 'terra', passive: 'raiz_viva' },
+            nevoa_vital: { name: 'NÉVOA VITAL', force: 103, spName: 'BRISA<br>MILAGRE', baseTail: 'ar', passive: 'nevoa_vital' },
+            guardiao_celeste: { name: 'GUARDIÃO', force: 103, spName: 'VENTO<br>DILACERANTE', baseTail: 'ar', passive: 'guardiao_celeste' }
+        };
+        const colorsMap = { 
+            red: { body: '#991b1b', arm: '#7f1d1d', ear: '#7f1d1d', legs: '#d97706', snout: '#fca5a5' }, 
+            blue: { body: '#1e3a8a', arm: '#1e40af', ear: '#1e40af', legs: '#d97706', snout: '#93c5fd' }, 
+            green: { body: '#14532d', arm: '#166534', ear: '#166534', legs: '#d97706', snout: '#86efac' }, 
+            gold: { body: '#92400e', arm: '#b45309', ear: '#b45309', legs: '#f59e0b', snout: '#fde047' },
+            brown: { body: '#78350f', arm: '#451a03', ear: '#451a03', legs: '#d97706', snout: '#fca5a5' },
+            light_orange: { body: '#fdba74', arm: '#f97316', ear: '#f97316', legs: '#d97706', snout: '#fca5a5' },
+            teal: { body: '#0d9488', arm: '#0f766e', ear: '#0f766e', legs: '#d97706', snout: '#5eead4' },
+            light_blue: { body: '#7dd3fc', arm: '#38bdf8', ear: '#38bdf8', legs: '#d97706', snout: '#bae6fd' },
+            light_green: { body: '#86efac', arm: '#4ade80', ear: '#4ade80', legs: '#d97706', snout: '#bbf7d0' }
+        };
+
+        const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+        function getPigSvgHtml(paintId, lineageId, isDead = false, isHurt = false) {
+            const c = colorsMap[paintId] || colorsMap['red'];
+            let baseTail = dataConfig[lineageId] ? dataConfig[lineageId].baseTail : lineageId;
+            let tailHtml = '';
+            
+            if (baseTail === 'fogo') tailHtml = `<path d="M 60 120 Q 30 90 50 60 Q 40 100 70 110" fill="#f97316" stroke="#c2410c" stroke-width="3"/><path d="M 70 120 Q 50 70 80 50 Q 70 90 85 105" fill="#facc15" stroke="#ca8a04" stroke-width="3"/>`;
+            else if (baseTail === 'agua') tailHtml = `<path d="M 70 120 C 30 110 30 60 60 70 C 50 90 80 90 80 110" fill="#38bdf8" stroke="#0284c7" stroke-width="3"/><path d="M 60 110 C 40 90 50 70 70 80" fill="#e0f2fe" opacity="0.6"/>`;
+            else if (baseTail === 'terra') tailHtml = `<polygon points="70,120 40,70 60,80 75,50 85,90" fill="#4ade80" stroke="#166534" stroke-width="3"/><polygon points="55,100 45,75 60,85" fill="#22c55e" stroke="#14532d" stroke-width="2"/>`;
+            else if (baseTail === 'ar') tailHtml = `<circle cx="50" cy="90" r="20" fill="#cbd5e1" stroke="#94a3b8" stroke-width="3"/><circle cx="65" cy="75" r="15" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="2"/><circle cx="75" cy="95" r="12" fill="#e2e8f0" stroke="#cbd5e1" stroke-width="2"/>`;
+
+            let eyeHtml = '';
+            if (isDead) {
+                eyeHtml = `<path d="M 133 80 L 143 90 M 143 80 L 133 90" stroke="#000" stroke-width="3" stroke-linecap="round"/>`;
+            } else if (isHurt) {
+                eyeHtml = `<path d="M 130 82 L 138 88 L 146 82" fill="none" stroke="#000" stroke-width="3" stroke-linecap="round"/><path d="M 155 108 L 160 102 L 165 108 Z" fill="#000" stroke="#000" stroke-width="2"/>`;
+            } else {
+                eyeHtml = `<circle cx="138" cy="85" r="5" fill="#fff" stroke="#000" stroke-width="1.5"/><circle cx="140" cy="85" r="2" fill="#000"/><path d="M 128 80 L 145 83" stroke="#000" stroke-width="2" stroke-linecap="round"/>`;
+            }
+
+            return `
+            <svg viewBox="0 0 200 200" class="w-full h-full drop-shadow-2xl">
+                ${!isDead ? `<ellipse cx="100" cy="175" rx="50" ry="10" fill="rgba(0,0,0,0.3)"/>` : ''}
+                <g>${tailHtml}</g>
+                <rect x="75" y="140" width="8" height="25" fill="${c.legs}" stroke="#000" stroke-width="1" rx="4"/>
+                <rect x="115" y="140" width="8" height="25" fill="${c.legs}" stroke="#000" stroke-width="1" rx="4"/>
+                <ellipse cx="100" cy="115" rx="50" ry="40" fill="${c.body}" stroke="#000" stroke-width="3"/>
+                <path d="M 90 115 Q 70 125 75 135 Q 90 140 105 130" fill="${c.arm}" stroke="#000" stroke-width="2"/>
+                <rect x="65" y="145" width="8" height="25" fill="${c.legs}" stroke="#000" stroke-width="1" rx="4"/>
+                <rect x="125" y="145" width="8" height="25" fill="${c.legs}" stroke="#000" stroke-width="1" rx="4"/>
+                <circle cx="135" cy="100" r="30" fill="${c.body}" stroke="#000" stroke-width="3"/>
+                <path d="M 120 75 L 110 55 L 135 75 Z" fill="${c.ear}" stroke="#000" stroke-width="2" stroke-linejoin="round"/>
+                <ellipse cx="160" cy="105" rx="14" ry="10" fill="${c.snout}" stroke="#000" stroke-width="2"/>
+                <circle cx="165" cy="103" r="2.5" fill="#000"/>
+                <circle cx="155" cy="103" r="2.5" fill="#000"/>
+                ${eyeHtml}
+            </svg>`;
+        }
+
+        // --- NAVEGAÇÃO E ABAS ---
+        function switchTab(tabId) {
+            ['tab-main', 'tab-loja', 'tab-mochila', 'tab-lab', 'tab-mais'].forEach(id => document.getElementById(id).classList.add('hidden'));
+            document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+            
+            document.querySelectorAll('button[id^="nav-"]').forEach(btn => {
+                if (btn.id !== 'nav-luta') {
+                    btn.classList.remove('text-yellow-500', 'text-white');
+                    btn.classList.add('text-gray-500');
+                }
+            });
+            if(tabId !== 'main') {
+                const activeNav = document.getElementById(`nav-${tabId}`);
+                if(activeNav) {
+                    activeNav.classList.remove('text-gray-500');
+                    activeNav.classList.add('text-yellow-500');
+                }
+            }
+
+            if(tabId === 'loja') renderLoja();
+            if(tabId === 'mochila') renderMochila();
+            if(tabId === 'main') renderMainStage();
+            if(tabId === 'lab') LabSystem.init();
+        }
+
+        // --- SISTEMA DE LABORATÓRIO (LAB) ---
+        const LabSystem = {
+            slot1: null,
+            slot2: null,
+            cost: 5000,
+            recipes: {
+                'fogo_agua': { id: 'calda_fogo', name: 'Calda Fogo', paint: 'blue' },
+                'agua_fogo': { id: 'calda_agua', name: 'Calda Água', paint: 'red' },
+                'fogo_terra': { id: 'magma_bruto', name: 'Magma Bruto', paint: 'brown' },
+                'terra_fogo': { id: 'magma_bruto', name: 'Magma Bruto', paint: 'brown' },
+                'fogo_ar': { id: 'chama_fantasma', name: 'Chama Fantasma', paint: 'light_orange' },
+                'ar_fogo': { id: 'chama_fantasma', name: 'Chama Fantasma', paint: 'light_orange' },
+                'agua_terra': { id: 'raiz_viva', name: 'Raiz Viva', paint: 'teal' },
+                'terra_agua': { id: 'raiz_viva', name: 'Raiz Viva', paint: 'teal' },
+                'agua_ar': { id: 'nevoa_vital', name: 'Névoa Vital', paint: 'light_blue' },
+                'ar_agua': { id: 'nevoa_vital', name: 'Névoa Vital', paint: 'light_blue' },
+                'terra_ar': { id: 'guardiao_celeste', name: 'Guardião Celeste', paint: 'light_green' },
+                'ar_terra': { id: 'guardiao_celeste', name: 'Guardião Celeste', paint: 'light_green' }
+            },
+            
+            init() {
+                this.renderSlots();
+                this.renderInventory();
+                this.renderHistory();
+            },
+
+            selectPig(id) {
+                if (this.slot1 === id || this.slot2 === id) return;
+                if (!this.slot1) this.slot1 = id;
+                else if (!this.slot2) this.slot2 = id;
+                else this.slot2 = id; 
+                this.renderSlots();
+                this.renderInventory();
+            },
+
+            unselect(slotNum) {
+                if (slotNum === 1) { this.slot1 = null; }
+                if (slotNum === 2) { this.slot2 = null; }
+                this.renderSlots();
+                this.renderInventory();
+            },
+
+            renderSlots() {
+                const s1 = document.getElementById('lab-slot-1');
+                const s2 = document.getElementById('lab-slot-2');
+                
+                if(this.slot1) {
+                    let p = ownedPigs.find(x => x.id === this.slot1);
+                    s1.innerHTML = `<div class="w-20 h-20">${getPigSvgHtml(p.paint, p.lineage)}</div>`;
+                    s1.classList.add('border-yellow-500'); s1.classList.remove('border-gray-600', 'border-dashed');
+                } else {
+                    s1.innerHTML = `<span class="text-gray-600 text-3xl font-black">+</span>`;
+                    s1.classList.remove('border-yellow-500'); s1.classList.add('border-gray-600', 'border-dashed');
+                }
+
+                if(this.slot2) {
+                    let p = ownedPigs.find(x => x.id === this.slot2);
+                    s2.innerHTML = `<div class="w-20 h-20">${getPigSvgHtml(p.paint, p.lineage)}</div>`;
+                    s2.classList.add('border-yellow-500'); s2.classList.remove('border-gray-600', 'border-dashed');
+                } else {
+                    s2.innerHTML = `<span class="text-gray-600 text-3xl font-black">+</span>`;
+                    s2.classList.remove('border-yellow-500'); s2.classList.add('border-gray-600', 'border-dashed');
+                }
+            },
+
+            renderInventory() {
+                let html = '';
+                ownedPigs.forEach(pig => {
+                    const isSelected = (this.slot1 === pig.id || this.slot2 === pig.id);
+                    html += `
+                    <div onclick="LabSystem.selectPig(${pig.id})" class="bg-[#111726] border ${isSelected ? 'border-yellow-500 bg-yellow-900/20' : 'border-gray-800 hover:border-gray-600'} rounded-xl p-2 flex flex-col items-center shadow-lg transition-colors cursor-pointer relative">
+                        ${isSelected ? `<div class="absolute -top-1 -right-1 bg-yellow-500 text-black text-[8px] font-black px-1 rounded-sm z-10">SEL</div>` : ''}
+                        <div class="w-12 h-12 mb-1">${getPigSvgHtml(pig.paint, pig.lineage)}</div>
+                        <span class="font-arcade text-white text-[9px] uppercase tracking-widest text-center leading-tight">${dataConfig[pig.lineage].name}</span>
+                    </div>`;
+                });
+                if(ownedPigs.length === 0) html = '<div class="col-span-4 text-center text-gray-500 text-[10px] uppercase py-4">Nenhum porco disponível.</div>';
+                document.getElementById('lab-inventory-container').innerHTML = html;
+            },
+
+            renderHistory() {
+                let html = '';
+                labHistoryData.forEach(h => {
+                    html += `
+                    <div class="bg-[#111726] border-l-4 border-yellow-500 rounded-r-xl p-3 flex justify-between items-center shadow-md">
+                        <div class="flex flex-col">
+                            <span class="font-arcade text-white text-sm tracking-wider uppercase">${h.resultName}</span>
+                            <span class="text-[9px] text-gray-500 font-bold uppercase tracking-widest">${h.date}</span>
+                        </div>
+                        <div class="w-10 h-10">${getPigSvgHtml(h.paint, h.lineage)}</div>
+                    </div>`;
+                });
+                if(html !== '') document.getElementById('lab-history-container').innerHTML = html;
+            },
+
+            fuse() {
+                if(!this.slot1 || !this.slot2) { Store.showToast("SELECIONE 2 PORCOS!", true); return; }
+                if(walletPFC < this.cost) { Store.showToast("PFC INSUFICIENTE!", true); return; }
+
+                const p1 = ownedPigs.find(x => x.id === this.slot1);
+                const p2 = ownedPigs.find(x => x.id === this.slot2);
+
+                const recipeKey = `${p1.lineage}_${p2.lineage}`;
+                const resultData = this.recipes[recipeKey];
+
+                if(!resultData) {
+                    Store.showToast("COMBINAÇÃO INVÁLIDA!", true);
+                    return;
+                }
+
+                walletPFC -= this.cost;
+                updateWalletUI();
+
+                ownedPigs = ownedPigs.filter(x => x.id !== this.slot1 && x.id !== this.slot2);
+                state.team3v3 = state.team3v3.filter(id => id !== this.slot1 && id !== this.slot2);
+                if(state.lineage === p1.lineage || state.lineage === p2.lineage) {
+                    state.lineage = resultData.id;
+                    state.paint = resultData.paint;
+                }
+
+                const newPig = { id: Date.now(), lineage: resultData.id, paint: resultData.paint, level: 1, xp: 0 };
+                ownedPigs.push(newPig);
+
+                labHistoryData.unshift({
+                    resultName: resultData.name,
+                    lineage: resultData.id,
+                    paint: resultData.paint,
+                    date: new Date().toLocaleDateString('pt-BR')
+                });
+
+                this.slot1 = null; this.slot2 = null;
+                Store.showToast("FUSÃO LENDÁRIA REALIZADA! 🧬");
+                this.init();
+            }
+        };
+
+        function renderLoja() {
+            document.getElementById('store-pig-fogo').innerHTML = getPigSvgHtml('red', 'fogo');
+            document.getElementById('store-pig-agua').innerHTML = getPigSvgHtml('blue', 'agua');
+            document.getElementById('store-pig-terra').innerHTML = getPigSvgHtml('green', 'terra');
+            document.getElementById('store-pig-ar').innerHTML = getPigSvgHtml('gold', 'ar');
+        }
+
+        function renderMainStage() {
+            const v1 = document.getElementById('view-1v1');
+            const v3 = document.getElementById('view-3v3');
+            const actionBtn = document.getElementById('btn-main-action');
+
+            if(state.mode === '1V1') {
+                v1.classList.remove('hidden'); v3.classList.add('hidden');
+                updateHeroSVG();
+                actionBtn.innerText = "PROCURAR OPONENTE";
+                actionBtn.classList.remove('opacity-50', 'grayscale');
+            } else {
+                v1.classList.add('hidden'); v3.classList.remove('hidden');
+                for(let i=0; i<3; i++) {
+                    const slot = document.getElementById(`slot-${i}`);
+                    if(state.team3v3[i]) {
+                        const pig = ownedPigs.find(p => p.id === state.team3v3[i]);
+                        slot.innerHTML = `${getPigSvgHtml(pig.paint, pig.lineage)}<div class="absolute bottom-0 left-0 right-0 bg-black/80 text-[8px] text-white font-bold text-center py-1 uppercase">${dataConfig[pig.lineage].name} LVL ${pig.level}</div>`;
+                        slot.classList.replace('border-gray-700', 'border-yellow-500');
+                        slot.classList.replace('border-dashed', 'border-solid');
+                    } else {
+                        slot.innerHTML = `<span class="text-gray-600 text-2xl">+</span>`;
+                        slot.classList.replace('border-yellow-500', 'border-gray-700');
+                        slot.classList.replace('border-solid', 'border-dashed');
+                    }
+                }
+                const isFull = state.team3v3.length === 3;
+                actionBtn.innerText = isFull ? "INICIAR RINHA 3V3" : `SELEÇÃO (${state.team3v3.length}/3)`;
+                if(isFull) actionBtn.classList.remove('opacity-50', 'grayscale');
+                else actionBtn.classList.add('opacity-50', 'grayscale');
+            }
+        }
+
+        function renderMochila() {
+            document.getElementById('mochila-items-container').innerHTML = `
+                <div class="bg-[#111726] border border-gray-800 rounded-xl p-4 flex flex-col items-center shadow-lg">
+                    <span class="text-4xl mb-2 drop-shadow-lg">🧪</span>
+                    <span class="font-black text-white text-[10px] uppercase tracking-widest mb-1 text-center">Poção de HP</span>
+                    <span class="font-arcade text-green-400 text-sm mt-1">${inventory.hp_potion}x</span>
+                </div>
+                <div class="bg-[#111726] border border-gray-800 rounded-xl p-4 flex flex-col items-center shadow-lg">
+                    <span class="text-4xl mb-2 drop-shadow-lg">⚡</span>
+                    <span class="font-black text-white text-[10px] uppercase tracking-widest mb-1 text-center">Energia Extra</span>
+                    <span class="font-arcade text-blue-400 text-sm mt-1">${inventory.energy}x</span>
+                </div>
+                <div class="bg-[#111726] border border-gray-800 rounded-xl p-4 flex flex-col items-center shadow-lg col-span-2">
+                    <span class="text-4xl mb-2 drop-shadow-lg">🛡️</span>
+                    <span class="font-black text-white text-[10px] uppercase tracking-widest mb-1 text-center">Escudo de Prata</span>
+                    <span class="font-arcade text-gray-300 text-sm mt-1">${inventory.shield}x</span>
+                </div>
+            `;
+
+            let html = '';
+            ownedPigs.forEach(pig => {
+                const teamIdx = state.team3v3.indexOf(pig.id);
+                const isSelected = teamIdx !== -1;
+                const isEquipped1v1 = (pig.lineage === state.lineage && pig.paint === state.paint && state.mode === '1V1');
+
+                html += `
+                <div class="bg-[#111726] border ${isSelected ? 'border-yellow-500' : 'border-gray-800'} rounded-xl p-3 flex items-center gap-4 relative">
+                    ${isSelected ? `<div class="absolute top-2 right-2 bg-yellow-500 text-black text-[10px] font-black w-5 h-5 flex items-center justify-center rounded-full">${teamIdx + 1}º</div>` : ''}
+                    <div class="w-16 h-16">${getPigSvgHtml(pig.paint, pig.lineage)}</div>
+                    <div class="flex-1">
+                        <h4 class="font-arcade text-white uppercase text-sm">${dataConfig[pig.lineage].name}</h4>
+                        <p class="text-[9px] text-gray-400 font-bold tracking-widest uppercase mb-1">NÍVEL ${pig.level} • XP ${pig.xp}</p>
+                        <div class="flex gap-2 mt-2">
+                            ${state.mode === '1V1' 
+                                ? `<button onclick="equip1v1(${pig.id})" class="flex-1 ${isEquipped1v1 ? 'bg-gray-700' : 'bg-yellow-500 text-black'} font-arcade text-[10px] py-1.5 rounded uppercase">${isEquipped1v1 ? 'EQUIPADO' : 'EQUIPAR'}</button>`
+                                : `<button onclick="toggleTeam3v3(${pig.id})" class="flex-1 ${isSelected ? 'bg-red-900 text-white' : 'bg-yellow-500 text-black'} font-arcade text-[10px] py-1.5 rounded uppercase">${isSelected ? 'REMOVER' : 'SELECIONAR'}</button>`
+                            }
+                        </div>
+                    </div>
+                </div>`;
+            });
+            document.getElementById('mochila-pigs-container').innerHTML = html;
+            document.getElementById('mochila-pig-count').innerText = `${ownedPigs.length}/8`;
+        }
+
+        function toggleTeam3v3(id) {
+            const idx = state.team3v3.indexOf(id);
+            if (idx !== -1) state.team3v3.splice(idx, 1);
+            else if (state.team3v3.length < 3) state.team3v3.push(id);
+            else Store.showToast("TIME COMPLETO!", true);
+            renderMochila();
+            renderMainStage();
+        }
+
+        function equip1v1(id) {
+            const p = ownedPigs.find(x => x.id === id);
+            state.lineage = p.lineage; state.paint = p.paint;
+            renderMochila(); Store.showToast("EQUIPADO COM SUCESSO!");
+            switchTab('main');
+        }
+
+        function setMode(m) {
+            state.mode = m;
+            document.getElementById('btn-1v1').className = m === '1V1' ? 'px-4 py-1 rounded-full text-sm font-bold bg-yellow-400 text-black' : 'px-4 py-1 rounded-full text-sm font-bold text-gray-400';
+            document.getElementById('btn-3v3').className = m === '3V3' ? 'px-4 py-1 rounded-full text-sm font-bold bg-yellow-400 text-black' : 'px-4 py-1 rounded-full text-sm font-bold text-gray-400';
+            document.getElementById('selection-lineage-container').style.display = m === '1V1' ? 'block' : 'none';
+            document.getElementById('selection-paint-container').style.display = m === '1V1' ? 'block' : 'none';
+            renderMainStage();
+        }
+
+        function returnToSite() {
+            Store.showToast("REDIRECIONANDO PARA O SITE MATRIZ... 🔗");
+            setTimeout(() => {
+                // window.location.href = "https://seusite.com";
+            }, 1500);
+        }
+
+        // --- SISTEMAS DE MODAIS ADICIONAIS (Settings, Challenge, Wallet, History, Tournament, Ranking, Support) ---
+        const Challenge = {
+            open() { document.getElementById('modal-challenge').classList.replace('hidden', 'flex'); lucide.createIcons(); },
+            close() { document.getElementById('modal-challenge').classList.replace('flex', 'hidden'); },
+            copyLink() { Store.showToast("LINK COPIADO COM SUCESSO! 🔗"); this.close(); }
+        };
+
+        const Settings = {
+            open() { document.getElementById('modal-settings').classList.replace('hidden', 'flex'); lucide.createIcons(); },
+            close() { document.getElementById('modal-settings').classList.replace('flex', 'hidden'); },
+            reset() { Store.showToast("CONTA RESETADA (Simulação)!", true); },
+            logout() { Store.showToast("LOGOUT REALIZADO!"); this.close(); switchTab('main'); }
+        };
+
+        const Wallet = {
+            open() { document.getElementById('modal-wallet').classList.replace('hidden', 'flex'); updateWalletUI(); lucide.createIcons(); },
+            close() { document.getElementById('modal-wallet').classList.replace('flex', 'hidden'); },
+            simular() { walletPFC += 10000; updateWalletUI(); Store.showToast("+$10 USD DEPOSITADOS!"); },
+            sacar() { if(walletPFC >= 10000) { walletPFC -= 10000; updateWalletUI(); Store.showToast("SAQUE DE $10 USD SOLICITADO!"); } else Store.showToast("SALDO INSUFICIENTE", true); },
+            copyAddress() { Store.showToast("ENDEREÇO COPIADO! 📝"); }
+        };
+
+        const History = {
+            open() {
+                document.getElementById('modal-history').classList.replace('hidden', 'flex');
+                lucide.createIcons();
+                this.render();
+            },
+            close() { document.getElementById('modal-history').classList.replace('flex', 'hidden'); },
+            render() {
+                const total = matchHistoryData.length;
+                const wins = matchHistoryData.filter(m => m.outcome === 'win').length;
+                const recentObj = matchHistoryData[0];
+                const recentProfit = recentObj ? recentObj.profitDisplay : '0 PFC';
+
+                document.getElementById('hist-total').innerText = total;
+                document.getElementById('hist-wins').innerText = wins;
+                document.getElementById('hist-recent').innerText = recentProfit;
+
+                let html = '';
+                const colors = {'win': 'border-green-500', 'loss': 'border-red-500', 'draw': 'border-yellow-500'};
+                const textColors = {'win': 'text-green-400', 'loss': 'text-red-400', 'draw': 'text-yellow-400'};
+                const resultText = {'win': 'VITÓRIA!', 'loss': 'DERROTA', 'draw': 'EMPATE'};
+                const elementIcons = { 'fogo': '🔥', 'terra': '⛰️', 'agua': '🌊', 'ar': '🌪️' };
+
+                matchHistoryData.forEach(m => {
+                    let eIcon = elementIcons[dataConfig[m.element] ? dataConfig[m.element].baseTail : m.element] || '🐷';
+                    html += `
+                    <div class="flex items-center gap-4 bg-[#111726] border-l-4 ${colors[m.outcome]} rounded-r-xl p-3 relative shadow-md">
+                        <div class="w-10 h-10 bg-[#060913] rounded-full flex items-center justify-center text-xl shadow-inner border border-gray-800">
+                            ${eIcon}
+                        </div>
+                        <div class="flex-1">
+                            <h4 class="font-arcade text-lg ${textColors[m.outcome]} tracking-wider uppercase">${resultText[m.outcome]}</h4>
+                            <span class="text-[9px] text-gray-500 font-bold uppercase tracking-widest">${m.time} • Modo ${m.mode}</span>
+                        </div>
+                        <div class="font-arcade text-sm ${textColors[m.outcome]} drop-shadow-md">
+                            ${m.profitDisplay}
+                        </div>
+                    </div>`;
+                });
+                
+                if(html === '') html = '<div class="text-center text-gray-500 font-bold text-[10px] uppercase py-8">Nenhuma batalha registrada.</div>';
+                document.getElementById('history-list').innerHTML = html;
+            }
+        };
+
+        const Tournament = {
+            open() {
+                document.getElementById('modal-tournament').classList.replace('hidden', 'flex');
+                lucide.createIcons();
+                this.setTab('lobby');
+            },
+            close() { document.getElementById('modal-tournament').classList.replace('flex', 'hidden'); },
+            setTab(tab) {
+                document.getElementById('tourn-tab-lobby').classList.add('hidden');
+                document.getElementById('tourn-tab-create').classList.add('hidden');
+                document.getElementById('btn-tourn-lobby').className = 'flex-1 text-gray-400 font-bold text-xs py-2 rounded-md transition-colors';
+                document.getElementById('btn-tourn-create').className = 'flex-1 text-gray-400 font-bold text-xs py-2 rounded-md transition-colors';
+                
+                if(tab === 'lobby') {
+                    document.getElementById('tourn-tab-lobby').classList.remove('hidden');
+                    document.getElementById('tourn-tab-lobby').classList.add('flex');
+                    document.getElementById('btn-tourn-lobby').className = 'flex-1 bg-yellow-500 text-black font-bold text-xs py-2 rounded-md transition-colors shadow-sm';
+                } else {
+                    document.getElementById('tourn-tab-create').classList.remove('hidden');
+                    document.getElementById('tourn-tab-create').classList.add('flex');
+                    document.getElementById('btn-tourn-create').className = 'flex-1 bg-yellow-500 text-black font-bold text-xs py-2 rounded-md transition-colors shadow-sm';
+                }
+            },
+            create() {
+                const val = parseInt(document.getElementById('tourn-fee').value);
+                if(isNaN(val) || val < 1000) { Store.showToast("INSCRIÇÃO MÍNIMA É 1000 PFC!", true); return; }
+                if(walletPFC < val) { Store.showToast("SALDO INSUFICIENTE PARA CRIAR!", true); return; }
+                walletPFC -= val; updateWalletUI();
+                Store.showToast("TORNEIO CRIADO COM SUCESSO! 👑");
+                this.setTab('lobby');
+            },
+            join(fee) {
+                if(walletPFC < fee) { Store.showToast("SALDO INSUFICIENTE PARA ENTRAR!", true); return; }
+                walletPFC -= fee; updateWalletUI();
+                Store.showToast("INSCRITO! AGUARDANDO ADVERSÁRIOS...");
+            }
+        };
+
+        const Ranking = {
+            open() {
+                document.getElementById('modal-ranking').classList.replace('hidden', 'flex');
+                lucide.createIcons();
+                this.render();
+            },
+            close() { document.getElementById('modal-ranking').classList.replace('flex', 'hidden'); },
+            render() {
+                const rankContainer = document.getElementById('ranking-list-container');
+                // Mockup de dados do ranking
+                const top10 = [
+                    { name: 'OReiDoPorco', pfc: 154200, isMe: false },
+                    { name: 'BaconKiller', pfc: 121050, isMe: false },
+                    { name: 'PigSmash', pfc: 98400, isMe: false },
+                    { name: 'GuerreiroBR', pfc: 85000, isMe: false },
+                    { name: 'MestreArena', pfc: 76200, isMe: false },
+                    { name: 'CyberPork', pfc: 65100, isMe: false },
+                    { name: 'FogoEterno', pfc: 54000, isMe: false },
+                    { name: 'AguaProfunda', pfc: 49500, isMe: false },
+                    { name: 'VentoX', pfc: 42000, isMe: false },
+                    { name: 'TerraForte', pfc: 38000, isMe: false }
+                ];
+
+                let html = '';
+                top10.forEach((player, index) => {
+                    const pos = index + 1;
+                    let medal = `<span class="text-gray-500 font-black text-sm">#${pos}</span>`;
+                    if(pos === 1) medal = `<span class="text-yellow-400 text-xl drop-shadow-md">🥇</span>`;
+                    else if(pos === 2) medal = `<span class="text-gray-300 text-xl drop-shadow-md">🥈</span>`;
+                    else if(pos === 3) medal = `<span class="text-yellow-600 text-xl drop-shadow-md">🥉</span>`;
+
+                    html += `
+                    <div class="flex items-center justify-between bg-[#111726] border border-gray-800 rounded-xl p-3 shadow-md hover:border-gray-600 transition-colors">
+                        <div class="flex items-center gap-3">
+                            <div class="w-8 flex justify-center items-center">${medal}</div>
+                            <span class="font-arcade text-white uppercase text-sm tracking-widest">${player.name}</span>
+                        </div>
+                        <span class="font-arcade text-green-400 text-sm">${player.pfc.toLocaleString()} PFC</span>
+                    </div>`;
+                });
+                rankContainer.innerHTML = html;
+            }
+        };
+
+        const Support = {
+            open() { document.getElementById('modal-support').classList.replace('hidden', 'flex'); lucide.createIcons(); },
+            close() { document.getElementById('modal-support').classList.replace('flex', 'hidden'); },
+            joinQueue() {
+                const btn = document.getElementById('btn-join-queue');
+                const status = document.getElementById('support-queue-status');
+                btn.innerText = "AGUARDANDO ATENDIMENTO...";
+                btn.classList.replace('bg-gray-700', 'bg-yellow-600');
+                btn.classList.replace('hover:bg-gray-600', 'hover:bg-yellow-500');
+                status.innerHTML = `
+                    <p class="text-[10px] text-gray-400 uppercase">Status da Fila atual</p>
+                    <p class="text-green-400 font-black text-sm uppercase mt-1 animate-pulse">Você é o próximo!</p>
+                `;
+                Store.showToast("Conectando ao suporte... aguarde.", false);
+            }
+        };
+
+        const Store = {
+            showToast(m, err=false) {
+                const t = document.createElement('div');
+                t.className = `fixed top-20 left-1/2 -translate-x-1/2 ${err?'bg-red-600':'bg-green-600'} text-white font-arcade text-xs px-6 py-3 rounded-full z-[999] animate-fade-in border-2 border-white/10 shadow-xl`;
+                t.innerText = m; document.body.appendChild(t);
+                setTimeout(()=>t.remove(), 2500);
+            },
+            buyPig(l, p) {
+                if(walletPFC >= p) {
+                    const hasPig = ownedPigs.find(pig => pig.lineage === l);
+                    if(hasPig) { this.showToast("VOCÊ JÁ TEM ESTE PORCO!", true); return; }
+                    walletPFC -= p;
+                    const paints = { 'fogo': 'red', 'agua': 'blue', 'terra': 'green', 'ar': 'gold' };
+                    ownedPigs.push({ id: Date.now(), lineage: l, paint: paints[l], level: 1, xp: 0 });
+                    updateWalletUI(); this.showToast("NOVO PORCO ADQUIRIDO!");
+                    setTimeout(() => switchTab('mochila'), 1000);
+                } else this.showToast("PFC INSUFICIENTE!", true);
+            },
+            buy(id, p, n) {
+                if(walletPFC >= p) {
+                    walletPFC -= p; inventory[id]++;
+                    updateWalletUI(); this.showToast(`COMPROU: ${n}`);
+                } else this.showToast("PFC INSUFICIENTE!", true);
+            }
+        };
+
+        function updateHeroSVG() { 
+            const data = dataConfig[state.lineage];
+            document.getElementById('hero-title').innerText = data.name;
+            document.getElementById('hero-force').innerText = data.force;
+            document.getElementById('hero-type').innerText = data.name;
+            document.getElementById('hero-pig-container').innerHTML = getPigSvgHtml(state.paint, state.lineage); 
+        }
+        function updateWalletUI() { 
+            document.getElementById('header-wallet').innerText = `${walletPFC} PFC`; 
+            const m = document.getElementById('wallet-modal-pfc'); 
+            if(m) {
+                m.innerText = walletPFC;
+                document.getElementById('wallet-modal-usd').innerText = `≈ $${(walletPFC/1000).toFixed(2)} USD`;
+            }
+        }
+        function togglePaintHelp() {
+            const bar = document.getElementById('paint-help-bar');
+            if (!bar) return;
+            if (bar.classList.contains('hidden')) {
+                bar.classList.remove('hidden');
+            } else {
+                bar.classList.add('hidden');
+            }
+        }
+        function setLineage(l) { state.lineage=l; renderMainStage(); }
+        function setPaint(p) { state.paint=p; renderMainStage(); }
+        function setBet(b) { 
+            state.bet=b; 
+            [500, 1000, 5000].forEach(v => document.getElementById(`bet-${v}`).classList.replace('border-yellow-400', 'border-[#1F2937]'));
+            document.getElementById(`bet-${b}`).classList.replace('border-[#1F2937]', 'border-yellow-400');
+        }
+
+        // --- SISTEMA DE COMBATE REFINADO (1V1 E 3V3 COM PASSIVAS) ---
+        function checkColorAdvantage(paintA, paintB) {
+            const rules = { 'red': 'blue', 'blue': 'green', 'green': 'gold', 'gold': 'red' };
+            return rules[paintA] === paintB;
+        }
+
+        let CPU_TEAM_DATA = null;
+
+        function startMatchmaking() {
+            if(state.mode === '3V3' && state.team3v3.length < 3) { Store.showToast("PRECISA DE 3 PORCOS PARA O 3V3!", true); return; }
+            if (walletPFC < state.bet) { Store.showToast("SALDO PFC INSUFICIENTE PARA APOSTA!", true); return; }
+            
+            walletPFC -= state.bet; updateWalletUI();
+
+            document.getElementById('modal-matchmaking').classList.replace('hidden', 'flex');
+            document.getElementById('match-radar').classList.remove('hidden');
+            document.getElementById('match-found').classList.replace('flex', 'hidden');
+            document.getElementById('match-status').innerText = 'Buscando...';
+            document.getElementById('match-status').className = 'font-arcade text-2xl text-yellow-500 uppercase tracking-widest mb-2 text-center drop-shadow-lg';
+            document.getElementById('match-bet').innerText = state.bet;
+            
+            const cpuPaints = ['red', 'blue', 'green', 'gold'];
+            const cpuLineages = ['fogo', 'terra', 'agua', 'ar'];
+            const count = state.mode === '3V3' ? 3 : 1;
+            CPU_TEAM_DATA = [];
+            
+            for(let i=0; i<count; i++) {
+                CPU_TEAM_DATA.push({
+                    paint: cpuPaints[Math.floor(Math.random() * cpuPaints.length)],
+                    element: cpuLineages[Math.floor(Math.random() * cpuLineages.length)]
+                });
+            }
+            
+            setTimeout(() => {
+                document.getElementById('match-radar').classList.add('hidden');
+                document.getElementById('match-status').innerText = 'OPONENTE ENCONTRADO!';
+                document.getElementById('match-status').className = 'font-arcade text-2xl text-green-500 uppercase tracking-widest mb-2 text-center drop-shadow-lg animate-pulse';
+                
+                let matchHtml = '';
+                if(state.mode === '1V1') {
+                    matchHtml = `
+                    <div class="flex items-center gap-3">
+                        <div class="w-14 h-14 bg-[#111726] rounded-full border-2 border-gray-400 flex items-center justify-center shadow-inner overflow-hidden p-1 transform -scale-x-100">${getPigSvgHtml(CPU_TEAM_DATA[0].paint, CPU_TEAM_DATA[0].element)}</div>
+                        <div><h3 class="font-arcade text-white text-lg tracking-wide">BOSS CPU</h3><span class="text-[10px] text-yellow-500 font-bold uppercase tracking-wider">Elemento: ${CPU_TEAM_DATA[0].element}</span></div>
+                    </div>`;
+                } else {
+                    matchHtml = `<h3 class="font-arcade text-white text-sm text-center mb-2">EQUIPA INIMIGA</h3><div class="flex justify-center gap-2">`;
+                    CPU_TEAM_DATA.forEach(c => {
+                        matchHtml += `<div class="w-10 h-10 bg-[#111726] rounded-full border border-gray-500 shadow-inner overflow-hidden p-1 transform -scale-x-100">${getPigSvgHtml(c.paint, c.element)}</div>`;
+                    });
+                    matchHtml += `</div>`;
+                }
+                
+                document.getElementById('match-found-content').innerHTML = matchHtml;
+                document.getElementById('match-found').classList.replace('hidden', 'flex');
+            }, 1500);
+        }
+
+        function startArenaSort() {
+            document.getElementById('modal-matchmaking').classList.replace('flex', 'hidden');
+            const screenSorteio = document.getElementById('screen-sorteio');
+            screenSorteio.classList.replace('hidden', 'flex');
+            
+            const arenas = [
+                { id: 'fogo', name: 'FOGO', icon: '🔥', color: 'text-red-500' },
+                { id: 'agua', name: 'ÁGUA', icon: '🌊', color: 'text-blue-500' },
+                { id: 'terra', name: 'TERRA', icon: '⛰️', color: 'text-green-500' },
+                { id: 'ar', name: 'AR', icon: '🌪️', color: 'text-gray-300' }
+            ];
+            
+            let ticks = 0;
+            const iconEl = document.getElementById('sorteio-icon');
+            const nameEl = document.getElementById('sorteio-name');
+            
+            const interval = setInterval(() => {
+                const random = arenas[Math.floor(Math.random() * arenas.length)];
+                iconEl.innerText = random.icon;
+                nameEl.innerText = random.name;
+                nameEl.className = `font-arcade text-5xl mt-8 uppercase tracking-widest drop-shadow-[0_5px_5px_rgba(0,0,0,0.8)] ${random.color}`;
+                iconEl.style.transform = `scale(${1 + Math.random() * 0.2})`;
+                ticks++;
+                
+                if (ticks > 20) {
+                    clearInterval(interval);
+                    iconEl.style.transform = 'scale(1.2)';
+                    const finalArena = arenas[Math.floor(Math.random() * arenas.length)];
+                    iconEl.innerText = finalArena.icon;
+                    nameEl.innerText = finalArena.name;
+                    nameEl.className = `font-arcade text-5xl mt-8 uppercase tracking-widest drop-shadow-[0_5px_5px_rgba(0,0,0,0.8)] ${finalArena.color} animate-pulse`;
+                    
+                    setTimeout(() => {
+                        screenSorteio.classList.replace('flex', 'hidden');
+                        document.getElementById('screen-battle').classList.replace('hidden', 'flex');
+                        BattleEngine.startMatch(finalArena);
+                    }, 1200);
+                }
+            }, 100);
+        }
+
+        const BattleEngine = {
+            playerTeam: [], cpuTeam: [], 
+            activeUnitIndex: 0, targetUnitIndex: 0,
+            isPlayerTurn: true, currentArena: null,
+            timerInt: null, timeLeft: 10,
+            elementsIcon: { 'fogo': '🔥', 'terra': '⛰️', 'agua': '🌊', 'ar': '🌪️' },
+
+            startMatch(arena) {
+                this.currentArena = arena;
+                this.playerTeam = [];
+                this.cpuTeam = [];
+                
+                const count = state.mode === '3V3' ? 3 : 1;
+
+                for(let i = 0; i < count; i++) {
+                    let pData = state.mode === '3V3' ? ownedPigs.find(p=>p.id===state.team3v3[i]) : { lineage: state.lineage, paint: state.paint };
+                    let pBase = dataConfig[pData.lineage].force; 
+                    let pScore = Math.round(pBase * (dataConfig[pData.lineage].baseTail === arena.id ? 1.25 : 1));
+                    this.playerTeam.push({ 
+                        index: i, team: 'player', name: dataConfig[pData.lineage].name, hp: pScore * 9, maxHp: pScore * 9, str: pScore, sp: 0, 
+                        element: pData.lineage, paint: pData.paint, spriteId: `b-p1-${i}`, baseStr: pBase, status: { burn: 0, strBuff: 0, weak: 0, shield: 0, phantomBurn: 0 } 
+                    });
+
+                    let cData = CPU_TEAM_DATA[i];
+                    let cBase = dataConfig[cData.element].force; 
+                    let cScore = Math.round(cBase * (cData.element === arena.id ? 1.25 : 1));
+                    this.cpuTeam.push({ 
+                        index: i, team: 'cpu', name: "CPU " + dataConfig[cData.element].name, hp: cScore * 9, maxHp: cScore * 9, str: cScore, sp: 0, 
+                        element: cData.element, paint: cData.paint, spriteId: `b-p2-${i}`, baseStr: cBase, status: { burn: 0, strBuff: 0, weak: 0, shield: 0, phantomBurn: 0 } 
+                    });
+                }
+
+                this.activeUnitIndex = 0;
+                this.targetUnitIndex = 0;
+                this.isPlayerTurn = true;
+
+                document.getElementById('arena-buff-icon').innerText = arena.icon;
+                document.getElementById('arena-buff-name').innerText = arena.name;
+                
+                document.getElementById('b-actions-panel').classList.replace('hidden', 'flex');
+                document.getElementById('b-items-panel').classList.replace('flex', 'hidden');
+                document.getElementById('btn-combat-items-toggle').innerText = 'Itens';
+
+                this.renderBattleField();
+                this.log(`ARENA ${arena.name}! LUTE!`);
+                this.startTimer();
+            },
+
+            renderBattleField() {
+                const cpuCont = document.getElementById('cpu-team-container');
+                const p1Cont = document.getElementById('player-team-container');
+
+                const getHtml = (p, isPlayer) => {
+                    const size = state.mode === '1V1' ? 'w-40 h-40' : 'w-24 h-24';
+                    const scale = !isPlayer ? 'transform -scale-x-100' : '';
+                    const click = !isPlayer ? `onclick="BattleEngine.setTarget(${p.index})"` : '';
+                    const eIcon = this.elementsIcon[dataConfig[p.element].baseTail] || '🔥';
+                    
+                    return `
+                    <div id="${p.spriteId}-wrapper" class="flex flex-col items-center justify-end relative cursor-pointer group" ${click}>
+                        <div id="${p.spriteId}-select" class="hidden absolute -top-8 text-yellow-400 animate-bounce text-3xl font-black z-30 drop-shadow-md">▼</div>
+                        <div id="${p.spriteId}-active" class="hidden absolute inset-0 bg-yellow-500/30 rounded-full blur-md z-0 animate-pulse"></div>
+                        
+                        <div id="${p.spriteId}" class="${size} relative z-10 flex items-center justify-center animate-float-center">
+                            <div id="${p.spriteId}-glow" class="absolute inset-0 rounded-full blur-xl transition-all opacity-0"></div>
+                            <div id="${p.spriteId}-container" class="w-full h-full ${scale} drop-shadow-xl relative z-10">
+                                ${getPigSvgHtml(p.paint, p.element, p.hp <= 0)}
+                            </div>
+                            <div class="absolute -right-2 top-0 text-sm bg-[#111726] rounded-full border-2 border-gray-600 w-6 h-6 flex items-center justify-center shadow-lg z-20">${eIcon}</div>
+                        </div>
+                        
+                        <div class="w-16 h-1.5 bg-gray-900 rounded-full border border-gray-700 mt-2 overflow-hidden relative z-20">
+                            <div id="${p.spriteId}-mini-hp" class="h-full ${isPlayer ? 'bg-blue-500' : 'bg-red-500'} bar-transition" style="width: ${(p.hp/p.maxHp)*100}%"></div>
+                        </div>
+                    </div>`;
+                };
+
+                cpuCont.innerHTML = this.cpuTeam.map(p => getHtml(p, false)).join('');
+                p1Cont.innerHTML = this.playerTeam.map(p => getHtml(p, true)).join('');
+
+                this.highlightUnits();
+                this.updateHUD();
+            },
+
+            setTarget(idx) {
+                if(!this.isPlayerTurn) return;
+                if(this.cpuTeam[idx].hp <= 0) return;
+                this.targetUnitIndex = idx;
+                this.highlightUnits();
+                this.updateHUD();
+            },
+
+            highlightUnits() {
+                this.cpuTeam.forEach(p => { document.getElementById(`${p.spriteId}-select`).classList.add('hidden'); });
+                this.playerTeam.forEach(p => { document.getElementById(`${p.spriteId}-active`).classList.add('hidden'); });
+                
+                if (this.cpuTeam[this.targetUnitIndex] && this.cpuTeam[this.targetUnitIndex].hp > 0) {
+                    document.getElementById(`${this.cpuTeam[this.targetUnitIndex].spriteId}-select`).classList.remove('hidden');
+                }
+                if (this.playerTeam[this.activeUnitIndex] && this.playerTeam[this.activeUnitIndex].hp > 0 && this.isPlayerTurn) {
+                    document.getElementById(`${this.playerTeam[this.activeUnitIndex].spriteId}-active`).classList.remove('hidden');
+                }
+            },
+
+            updateHUD() {
+                const attacker = this.isPlayerTurn ? this.playerTeam[this.activeUnitIndex] : this.cpuTeam[this.activeUnitIndex];
+                const target = this.cpuTeam[this.targetUnitIndex];
+                const mainPlayer = this.playerTeam[this.activeUnitIndex];
+
+                this.playerTeam.forEach(p => { 
+                    const el = document.getElementById(`${p.spriteId}-mini-hp`); 
+                    if(el) el.style.width = `${Math.max(0, (p.hp/p.maxHp)*100)}%`; 
+                });
+                this.cpuTeam.forEach(p => { 
+                    const el = document.getElementById(`${p.spriteId}-mini-hp`); 
+                    if(el) el.style.width = `${Math.max(0, (p.hp/p.maxHp)*100)}%`; 
+                });
+
+                if(mainPlayer) {
+                    document.getElementById('b-p1-hp').style.width = `${Math.max(0, (mainPlayer.hp/mainPlayer.maxHp)*100)}%`;
+                    document.getElementById('b-p1-hp-text').innerText = `${Math.floor(Math.max(0, mainPlayer.hp))}/${mainPlayer.maxHp} HP`;
+                    document.getElementById('b-p1-name').innerText = state.mode === '3V3' ? `${mainPlayer.name} (Sua Vez)` : 'VOCÊ';
+                    document.getElementById('btn-special-text').innerHTML = dataConfig[mainPlayer.element].spName;
+
+                    const btnSp = document.getElementById('btn-special');
+                    const spCostText = document.getElementById('sp-cost-text');
+                    if (mainPlayer.sp >= 100) {
+                        btnSp.disabled = false;
+                        btnSp.classList.remove('opacity-50', 'cursor-not-allowed', 'border-yellow-500/50');
+                        btnSp.classList.add('animate-pulse', 'border-yellow-400', 'shadow-[0_0_20px_rgba(234,179,8,0.5)]');
+                        spCostText.innerText = "PRONTO!"; spCostText.className = "bg-green-500/20 text-green-400 px-1.5 rounded";
+                    } else {
+                        btnSp.disabled = true;
+                        btnSp.classList.add('opacity-50', 'cursor-not-allowed', 'border-yellow-500/50');
+                        btnSp.classList.remove('animate-pulse', 'border-yellow-400', 'shadow-[0_0_20px_rgba(234,179,8,0.5)]');
+                        spCostText.innerText = `${mainPlayer.sp}/100 MP`; spCostText.className = "bg-blue-500/20 text-blue-400 px-1.5 rounded";
+                    }
+                }
+
+                if(target) {
+                    document.getElementById('b-p2-hp').style.width = `${Math.max(0, (target.hp/target.maxHp)*100)}%`;
+                    document.getElementById('b-p2-hp-text').innerText = `${Math.floor(Math.max(0, target.hp))}/${target.maxHp}`;
+                    document.getElementById('b-p2-name').innerText = state.mode === '3V3' ? `${target.name} (Alvo)` : target.name;
+                }
+
+                const renderStatus = (s) => {
+                    let html = '';
+                    if(s && s.burn > 0) html += `<span class="bg-orange-500/20 text-orange-400 border border-orange-500/50 px-1 rounded text-[8px] font-bold shadow-md">🔥 QUEIMANDO</span>`;
+                    if(s && s.strBuff > 0) html += `<span class="bg-green-500/20 text-green-400 border border-green-500/50 px-1 rounded text-[8px] font-bold shadow-md">💪 FORÇA UP</span>`;
+                    if(s && s.weak > 0) html += `<span class="bg-gray-500/20 text-gray-400 border border-gray-500/50 px-1 rounded text-[8px] font-bold shadow-md">💨 FRAQUEZA</span>`;
+                    if(s && s.shield > 0) html += `<span class="bg-gray-500/20 text-gray-200 border border-gray-400/50 px-1 rounded text-[8px] font-bold shadow-md">🛡️ ESCUDO</span>`;
+                    if(s && s.phantomBurn > 0) html += `<span class="bg-purple-500/20 text-purple-400 border border-purple-500/50 px-1 rounded text-[8px] font-bold shadow-md">👻 FANTASMA</span>`;
+                    return html;
+                };
+                if(mainPlayer) document.getElementById('b-p1-status').innerHTML = renderStatus(mainPlayer.status);
+                if(target) document.getElementById('b-p2-status').innerHTML = renderStatus(target.status);
+            },
+            
+            startTimer() {
+                this.timeLeft = 10;
+                this.updateTimerUI();
+                clearInterval(this.timerInt);
+                this.timerInt = setInterval(() => {
+                    this.timeLeft--;
+                    this.updateTimerUI();
+                    if (this.timeLeft <= 0) {
+                        this.stopTimer();
+                        this.log("TEMPO ESGOTADO!");
+                        setTimeout(() => this.playerAction('attack'), 400);
+                    }
+                }, 1000);
+            },
+            
+            stopTimer() { clearInterval(this.timerInt); const el = document.getElementById('b-timer'); if(el) { el.innerText = '--'; el.classList.replace('text-red-400', 'text-gray-500'); el.classList.remove('bg-red-500/50', 'animate-pulse'); } },
+            updateTimerUI() { const el = document.getElementById('b-timer'); if(!el) return; el.innerText = this.timeLeft + 's'; el.classList.replace('text-gray-500', 'text-red-400'); if (this.timeLeft <= 3) el.classList.add('bg-red-500/50', 'animate-pulse'); else el.classList.remove('bg-red-500/50', 'animate-pulse'); },
+            log(msg) { const logEl = document.getElementById('b-log'); logEl.innerText = msg; logEl.classList.add('scale-110', 'text-white'); setTimeout(() => logEl.classList.remove('scale-110', 'text-white'), 300); },
+            animateHit(targetId) { const el = document.getElementById(targetId); el.classList.add('shake', 'flash'); setTimeout(() => el.classList.remove('shake', 'flash'), 500); },
+
+            toggleItemsPanel() {
+                const actions = document.getElementById('b-actions-panel'); const items = document.getElementById('b-items-panel'); const btn = document.getElementById('btn-combat-items-toggle');
+                if (actions.classList.contains('hidden')) { actions.classList.remove('hidden'); actions.classList.add('flex'); items.classList.add('hidden'); items.classList.remove('flex'); btn.innerText = 'Itens'; } 
+                else { actions.classList.add('hidden'); actions.classList.remove('flex'); items.classList.remove('hidden'); items.classList.add('flex'); btn.innerText = 'Voltar'; this.renderBattleItems(); }
+            },
+
+            renderBattleItems() {
+                const panel = document.getElementById('b-items-panel'); let html = '';
+                if (inventory.hp_potion > 0) html += `<button onclick="BattleEngine.useItem('hp_potion')" class="min-w-[120px] flex-1 bg-gradient-to-br from-[#1E293B] to-[#0F172A] border border-gray-600 hover:border-green-400 rounded-xl p-2 flex flex-col items-center justify-center gap-1 shadow-inner"><span class="font-arcade text-white text-[11px] tracking-wide">POÇÃO HP</span><div class="flex gap-2 text-[9px] font-bold"><span class="text-green-400">CURA 40%</span><span class="bg-yellow-500 text-black px-1.5 rounded">${inventory.hp_potion}x</span></div></button>`;
+                if (inventory.energy > 0) html += `<button onclick="BattleEngine.useItem('energy')" class="min-w-[120px] flex-1 bg-gradient-to-br from-[#1E293B] to-[#0F172A] border border-gray-600 hover:border-blue-400 rounded-xl p-2 flex flex-col items-center justify-center gap-1 shadow-inner"><span class="font-arcade text-white text-[11px] tracking-wide">ENERGIA</span><div class="flex gap-2 text-[9px] font-bold"><span class="text-blue-400">+50 MP</span><span class="bg-yellow-500 text-black px-1.5 rounded">${inventory.energy}x</span></div></button>`;
+                if (inventory.shield > 0) html += `<button onclick="BattleEngine.useItem('shield')" class="min-w-[120px] flex-1 bg-gradient-to-br from-[#1E293B] to-[#0F172A] border border-gray-600 hover:border-gray-300 rounded-xl p-2 flex flex-col items-center justify-center gap-1 shadow-inner"><span class="font-arcade text-white text-[11px] tracking-wide">ESCUDO</span><div class="flex gap-2 text-[9px] font-bold"><span class="text-gray-300">BLOQUEIA 1x</span><span class="bg-yellow-500 text-black px-1.5 rounded">${inventory.shield}x</span></div></button>`;
+                if (html === '') html = `<div class="w-full text-center text-gray-500 text-[10px] font-bold uppercase py-4">NENHUM ITEM NA MOCHILA</div>`;
+                panel.innerHTML = html;
+            },
+
+            async useItem(itemId) {
+                if (!this.isPlayerTurn) return;
+                const attacker = this.playerTeam[this.activeUnitIndex];
+                if (attacker.hp <= 0 || inventory[itemId] <= 0) return;
+                
+                this.isPlayerTurn = false; this.stopTimer(); this.toggleItemsPanel(); 
+                inventory[itemId]--;
+                
+                const el = document.getElementById(attacker.spriteId);
+                const glow = document.getElementById(`${attacker.spriteId}-glow`);
+
+                if (itemId === 'hp_potion') {
+                    const heal = Math.floor(attacker.maxHp * 0.4);
+                    attacker.hp = Math.min(attacker.maxHp, attacker.hp + heal);
+                    this.log(`POÇÃO USADA! +${heal} HP`);
+                    el.classList.add('flash'); glow.style.backgroundColor = '#4ade80'; glow.style.opacity = '0.5';
+                    await sleep(500); glow.style.opacity = '0'; el.classList.remove('flash');
+                } else if (itemId === 'energy') {
+                    attacker.sp = Math.min(100, attacker.sp + 50);
+                    this.log(`ENERGIA USADA! +50 MP`);
+                    el.classList.add('flash'); glow.style.backgroundColor = '#60a5fa'; glow.style.opacity = '0.5';
+                    await sleep(500); glow.style.opacity = '0'; el.classList.remove('flash');
+                } else if (itemId === 'shield') {
+                    attacker.status.shield = 1;
+                    this.log(`ESCUDO ATIVADO!`);
+                    el.classList.add('flash'); glow.style.backgroundColor = '#e5e7eb'; glow.style.opacity = '0.5';
+                    await sleep(500); glow.style.opacity = '0'; el.classList.remove('flash');
+                }
+                
+                this.updateHUD();
+                await this.advancePlayerTurn();
+            },
+
+            calculateDamage(attacker, defender, isSpecial = false) {
+                if (defender.status.shield > 0) { defender.status.shield--; return 0; }
+                
+                let baseDmg = (attacker.str * 0.35) * (isSpecial ? 3.5 : 1);
+                
+                if(checkColorAdvantage(attacker.paint, defender.paint)) {
+                    baseDmg *= 1.30;
+                    this.log("VANTAGEM DE COR! (+30%)");
+                }
+
+                if (attacker.status.strBuff > 0) { baseDmg *= 1.5; if(!isSpecial) attacker.status.strBuff--; }
+                if (attacker.status.weak > 0) { baseDmg *= 0.5; if(!isSpecial) attacker.status.weak--; }
+                return Math.max(1, Math.floor(baseDmg));
+            },
+
+            triggerPassives(attacker, defender) {
+                const passiveType = dataConfig[attacker.element]?.passive;
+                if(!passiveType) return;
+
+                if (passiveType === 'calda_fogo' && (attacker.status.healStack||0) < 10) {
+                    let heal = Math.floor(attacker.maxHp * 0.01);
+                    attacker.hp = Math.min(attacker.maxHp, attacker.hp + heal);
+                    attacker.status.healStack = (attacker.status.healStack||0) + 1;
+                    this.log(`PASSIVA! +${heal} HP`);
+                }
+                else if (passiveType === 'calda_agua') {
+                    let healAmp = 1 + ((attacker.status.healAmp||0) * 0.01);
+                    let heal = Math.floor(attacker.maxHp * 0.02 * healAmp);
+                    attacker.hp = Math.min(attacker.maxHp, attacker.hp + heal);
+                    this.log(`PASSIVA AGRESSIVA! +${heal} HP`);
+                }
+                else if (passiveType === 'magma_bruto' && (attacker.status.hpStack||0) < 8) {
+                    let boost = Math.floor(attacker.maxHp * 0.01);
+                    attacker.maxHp += boost; attacker.hp += boost;
+                    attacker.status.hpStack = (attacker.status.hpStack||0) + 1;
+                    this.log(`PASSIVA! MAX HP UP!`);
+                }
+                else if (passiveType === 'chama_fantasma') {
+                    defender.status.phantomBurn = 1; 
+                    this.log(`CHAMA FANTASMA APLICADA!`);
+                }
+                else if (passiveType === 'raiz_viva' && (attacker.status.healAmp||0) < 6) {
+                    attacker.status.healAmp = (attacker.status.healAmp||0) + 1;
+                    this.log(`PASSIVA RAIZ! Cura Aumentada!`);
+                }
+                else if (passiveType === 'nevoa_vital') {
+                    let rate = (attacker.hp < attacker.maxHp * 0.3) ? 0.03 : 0.02;
+                    let healAmp = 1 + ((attacker.status.healAmp||0) * 0.01);
+                    let heal = Math.floor(attacker.maxHp * rate * healAmp);
+                    attacker.hp = Math.min(attacker.maxHp, attacker.hp + heal);
+                    this.log(`NÉVOA VITAL! +${heal} HP`);
+                }
+                else if (passiveType === 'guardiao_celeste') {
+                    attacker.status.shield = 1;
+                    this.log(`DEFESA CELESTE ATIVADA!`);
+                }
+            },
+
+            async castMagicFX(sourceId, targetId, element) {
+                const source = document.getElementById(sourceId).getBoundingClientRect();
+                const target = document.getElementById(targetId).getBoundingClientRect();
+                const battleArea = document.getElementById('screen-battle').getBoundingClientRect();
+                const proj = document.createElement('div');
+                proj.className = 'absolute z-[300] pointer-events-none flex items-center justify-center';
+                document.getElementById('screen-battle').appendChild(proj);
+
+                const sX = source.left - battleArea.left + source.width/2; const sY = source.top - battleArea.top + source.height/2;
+                const tX = target.left - battleArea.left + target.width/2; const tY = target.top - battleArea.top + target.height/2;
+
+                const eIcon = this.elementsIcon[dataConfig[element].baseTail] || '✨';
+
+                if (dataConfig[element].baseTail === 'fogo' || dataConfig[element].baseTail === 'agua') {
+                    proj.innerText = eIcon; proj.className += ' text-6xl drop-shadow-[0_0_15px_rgba(255,255,255,0.8)]';
+                    proj.style.left = sX + 'px'; proj.style.top = sY + 'px'; proj.style.transform = 'translate(-50%, -50%) scale(1)'; proj.style.transition = 'all 0.4s cubic-bezier(0.5, 0, 0.5, 1)'; 
+                    await new Promise(r => requestAnimationFrame(r));
+                    proj.style.left = tX + 'px'; proj.style.top = tY + 'px'; proj.style.transform = 'translate(-50%, -50%) scale(2.5) rotate(360deg)';
+                    await sleep(400);
+                } else if (dataConfig[element].baseTail === 'terra') {
+                    proj.innerText = eIcon; proj.style.left = tX + 'px'; proj.className += ' drop-rock text-8xl drop-shadow-[0_10px_10px_rgba(0,0,0,0.8)]'; await sleep(500);
+                } else {
+                    proj.innerText = eIcon; proj.style.left = tX + 'px'; proj.style.top = (tY + 20) + 'px'; proj.style.transform = 'translate(-50%, -50%)'; proj.className += ' tornado-spin text-8xl opacity-80 drop-shadow-[0_0_15px_rgba(255,255,255,0.5)]'; await sleep(600);
+                }
+                proj.remove();
+            },
+
+            applyMagicEffects(attacker, defender) {
+                const baseTail = dataConfig[attacker.element].baseTail;
+                if (baseTail === 'fogo') { defender.status.burn = 2; this.log("CHAMAS! Inimigo Queimando!"); } 
+                else if (baseTail === 'agua') { const heal = Math.floor(attacker.maxHp * 0.15); attacker.hp = Math.min(attacker.maxHp, attacker.hp + heal); this.log(`CURA DA ÁGUA! (+${heal} HP)`); } 
+                else if (baseTail === 'terra') { attacker.status.strBuff = 1; this.log("PODER DA TERRA! Força UP!"); } 
+                else if (baseTail === 'ar') { defender.status.weak = 1; this.log("VENDAVAL! Inimigo Fraco!"); }
+            },
+
+            async checkDeaths() {
+                this.playerTeam.forEach(p => { if(p.hp <= 0) { document.getElementById(`${p.spriteId}-container`).innerHTML = getPigSvgHtml(p.paint, p.element, true); document.getElementById(`${p.spriteId}-container`).style.transform = "rotate(-90deg) translateX(-30px)"; document.getElementById(`${p.spriteId}-container`).style.filter = "grayscale(100%) brightness(0.6)"; } });
+                this.cpuTeam.forEach(p => { if(p.hp <= 0) { document.getElementById(`${p.spriteId}-container`).innerHTML = getPigSvgHtml(p.paint, p.element, true); document.getElementById(`${p.spriteId}-container`).style.transform = "scaleX(-1) rotate(90deg) translateX(30px)"; document.getElementById(`${p.spriteId}-container`).style.filter = "grayscale(100%) brightness(0.6)"; } });
+
+                if (this.cpuTeam[this.targetUnitIndex].hp <= 0) {
+                    const nextAlive = this.cpuTeam.findIndex(c => c.hp > 0);
+                    if(nextAlive !== -1) { this.targetUnitIndex = nextAlive; this.highlightUnits(); }
+                }
+            },
+
+            isMatchOver() {
+                const pAlive = this.playerTeam.some(p => p.hp > 0);
+                const cAlive = this.cpuTeam.some(c => c.hp > 0);
+                return !pAlive || !cAlive;
+            },
+
+            async processEndOfTurn(entity) {
+                if (entity && entity.status && entity.hp > 0) {
+                    if(entity.status.burn > 0) {
+                        const burnDmg = Math.floor(entity.maxHp * 0.08); 
+                        entity.hp -= burnDmg;
+                        entity.status.burn--;
+                        this.log(`🔥 QUEIMADURA! (-${burnDmg})`);
+                        this.animateHit(entity.spriteId);
+                        this.updateHUD();
+                        await sleep(600);
+                    }
+                    if(entity.status.phantomBurn > 0) {
+                        const bDmg = Math.floor(entity.maxHp * 0.02); 
+                        entity.hp -= bDmg;
+                        entity.status.phantomBurn = 0; 
+                        this.log(`👻 FANTASMA! (-${bDmg})`);
+                        this.animateHit(entity.spriteId);
+                        this.updateHUD();
+                        await sleep(600);
+                    }
+                }
+            },
+
+            async playerAction(action) {
+                if (!this.isPlayerTurn) return;
+                const attacker = this.playerTeam[this.activeUnitIndex];
+                const defender = this.cpuTeam[this.targetUnitIndex];
+                if (attacker.hp <= 0 || defender.hp <= 0) return;
+                
+                this.isPlayerTurn = false; this.stopTimer(); 
+                
+                const attackerEl = document.getElementById(attacker.spriteId);
+                const isSpecial = action === 'special';
+                const dmg = this.calculateDamage(attacker, defender, isSpecial);
+                
+                if (isSpecial) {
+                    this.log(`${dataConfig[attacker.element].spName}!`);
+                    attackerEl.classList.remove('animate-float-center'); attackerEl.style.transform = 'scale(1.15)';
+                    const glowColors = { 'fogo': '#f97316', 'agua': '#38bdf8', 'terra': '#4ade80', 'ar': '#cbd5e1' };
+                    document.getElementById(`${attacker.spriteId}-glow`).style.backgroundColor = glowColors[dataConfig[attacker.element].baseTail] || '#f97316';
+                    document.getElementById(`${attacker.spriteId}-glow`).style.opacity = '0.5';
+                    
+                    await sleep(400); 
+                    await this.castMagicFX(attacker.spriteId, defender.spriteId, attacker.element);
+                    
+                    document.getElementById('screen-battle').classList.add('shake');
+                    this.animateHit(defender.spriteId);
+                    document.getElementById(`${defender.spriteId}-container`).innerHTML = getPigSvgHtml(defender.paint, defender.element, false, true); 
+                    
+                    defender.hp -= dmg; attacker.sp = 0; this.updateHUD();
+                    
+                    await sleep(300); this.applyMagicEffects(attacker, defender); this.triggerPassives(attacker, defender); this.updateHUD();
+                    await sleep(400); document.getElementById('screen-battle').classList.remove('shake');
+                    
+                    attackerEl.style.transform = ''; document.getElementById(`${attacker.spriteId}-glow`).style.opacity = '0';
+                    attackerEl.classList.add('animate-float-center');
+                    if (defender.hp > 0) document.getElementById(`${defender.spriteId}-container`).innerHTML = getPigSvgHtml(defender.paint, defender.element);
+
+                } else {
+                    this.log(dmg === 0 ? `BLOQUEADO PELO ESCUDO!` : `ATAQUE BÁSICO! (-${dmg})`);
+                    attackerEl.classList.remove('animate-float-center'); attackerEl.style.transition = 'transform 0.3s cubic-bezier(0.5, 0, 0.5, 1)';
+                    attackerEl.style.transform = 'translateY(-30vh) scale(1.2)';
+                    await sleep(300); 
+
+                    this.animateHit(defender.spriteId);
+                    document.getElementById(`${defender.spriteId}-container`).innerHTML = getPigSvgHtml(defender.paint, defender.element, false, true);
+                    defender.hp -= dmg; attacker.sp = Math.min(100, attacker.sp + 34); this.updateHUD();
+
+                    await sleep(400); 
+                    this.triggerPassives(attacker, defender); this.updateHUD(); 
+                    attackerEl.style.transform = 'translateY(0) scale(1)';
+                    if (defender.hp > 0) document.getElementById(`${defender.spriteId}-container`).innerHTML = getPigSvgHtml(defender.paint, defender.element);
+                    await sleep(300); 
+                    attackerEl.style.transition = ''; attackerEl.classList.add('animate-float-center');
+                }
+
+                await this.checkDeaths();
+                if (this.isMatchOver()) return this.endMatch();
+                await this.advancePlayerTurn();
+            },
+
+            async advancePlayerTurn() {
+                this.activeUnitIndex++;
+                while(this.activeUnitIndex < this.playerTeam.length && this.playerTeam[this.activeUnitIndex].hp <= 0) {
+                    this.activeUnitIndex++;
+                }
+
+                if (this.activeUnitIndex >= this.playerTeam.length) {
+                    setTimeout(() => BattleEngine.executeCpuPhase(), 800);
+                } else {
+                    this.log("PRÓXIMO PORCO!");
+                    this.isPlayerTurn = true;
+                    this.highlightUnits();
+                    this.updateHUD();
+                    this.startTimer();
+                }
+            },
+
+            async executeCpuPhase() {
+                for(let i=0; i<this.cpuTeam.length; i++) {
+                    const attacker = this.cpuTeam[i];
+                    if (attacker.hp <= 0) continue;
+
+                    const alivePlayers = this.playerTeam.filter(p => p.hp > 0);
+                    if(alivePlayers.length === 0) break;
+                    const defender = alivePlayers[Math.floor(Math.random() * alivePlayers.length)];
+
+                    this.activeUnitIndex = i; 
+                    const isSpecial = attacker.sp >= 100;
+                    const attackerEl = document.getElementById(attacker.spriteId);
+                    const dmg = this.calculateDamage(attacker, defender, isSpecial);
+                    
+                    if (isSpecial) {
+                        this.log(`BOSS MAGIA: ${dataConfig[attacker.element].spName}!`);
+                        attackerEl.classList.remove('animate-float-center'); attackerEl.style.transform = 'scale(1.15)';
+                        await sleep(400); 
+                        await this.castMagicFX(attacker.spriteId, defender.spriteId, attacker.element);
+                        
+                        document.getElementById('screen-battle').classList.add('shake');
+                        this.animateHit(defender.spriteId);
+                        document.getElementById(`${defender.spriteId}-container`).innerHTML = getPigSvgHtml(defender.paint, defender.element, false, true); 
+                        
+                        defender.hp -= dmg; attacker.sp = 0; this.updateHUD();
+                        
+                        await sleep(300); this.applyMagicEffects(attacker, defender); this.triggerPassives(attacker, defender); this.updateHUD();
+                        await sleep(400); document.getElementById('screen-battle').classList.remove('shake');
+                        
+                        attackerEl.style.transform = ''; attackerEl.classList.add('animate-float-center');
+                        if (defender.hp > 0) document.getElementById(`${defender.spriteId}-container`).innerHTML = getPigSvgHtml(defender.paint, defender.element);
+
+                    } else {
+                        this.log(dmg === 0 ? `BLOQUEADO PELO ESCUDO!` : `BOSS ATACOU! (-${dmg})`);
+                        attackerEl.classList.remove('animate-float-center'); attackerEl.style.transition = 'transform 0.3s cubic-bezier(0.5, 0, 0.5, 1)';
+                        attackerEl.style.transform = 'translateY(30vh) scale(1.2)';
+                        await sleep(300);
+
+                        this.animateHit(defender.spriteId);
+                        document.getElementById(`${defender.spriteId}-container`).innerHTML = getPigSvgHtml(defender.paint, defender.element, false, true);
+                        defender.hp -= dmg; attacker.sp = Math.min(100, attacker.sp + 34); this.updateHUD();
+
+                        await sleep(400);
+                        this.triggerPassives(attacker, defender); this.updateHUD(); 
+                        attackerEl.style.transform = 'translateY(0) scale(1)';
+                        if (defender.hp > 0) document.getElementById(`${defender.spriteId}-container`).innerHTML = getPigSvgHtml(defender.paint, defender.element);
+                        await sleep(300);
+                        attackerEl.style.transition = ''; attackerEl.classList.add('animate-float-center');
+                    }
+
+                    await this.checkDeaths();
+                    if (this.isMatchOver()) return this.endMatch();
+                    await sleep(500); 
+                }
+
+                for(let p of this.playerTeam) await BattleEngine.processEndOfTurn(p);
+                for(let c of this.cpuTeam) await BattleEngine.processEndOfTurn(c);
+
+                await this.checkDeaths();
+                if (this.isMatchOver()) return this.endMatch();
+                
+                this.activeUnitIndex = 0;
+                while(this.activeUnitIndex < this.playerTeam.length && this.playerTeam[this.activeUnitIndex].hp <= 0) {
+                    this.activeUnitIndex++;
+                }
+                this.log("SEU TURNO!"); 
+                this.isPlayerTurn = true; 
+                this.highlightUnits();
+                this.updateHUD();
+                this.startTimer();
+            },
+
+            endMatch() {
+                this.stopTimer(); 
+                
+                const pAlive = this.playerTeam.some(p => p.hp > 0);
+                const cAlive = this.cpuTeam.some(c => c.hp > 0);
+
+                let outcome = 'draw';
+                if (pAlive && !cAlive) outcome = 'win';
+                else if (!pAlive && cAlive) outcome = 'loss';
+                
+                if (outcome === 'win') this.log("VITÓRIA ÉPICA!");
+                else if (outcome === 'loss') this.log("DERROTA...");
+                else this.log("EMPATE!");
+
+                setTimeout(() => { this.showResultScreen(outcome); }, 2000);
+            },
+
+            showResultScreen(outcome) {
+                const modal = document.getElementById('screen-result');
+                modal.classList.replace('hidden', 'flex');
+
+                let profitDisplay = '';
+                
+                if(outcome === 'win') {
+                    document.getElementById('res-icon').innerText = '🏆';
+                    document.getElementById('res-title').innerText = 'VITÓRIA!';
+                    document.getElementById('res-title').className = 'font-arcade text-4xl text-green-500 uppercase tracking-widest drop-shadow-[0_2px_5px_rgba(0,0,0,0.8)]';
+                    
+                    const premio = Math.round(state.bet * 1.8);
+                    const lucro = premio - state.bet;
+                    walletPFC += premio; 
+                    profitDisplay = `+${lucro} PFC`;
+                    
+                    document.getElementById('res-finance').innerText = `+${premio} PFC`;
+                    document.getElementById('res-finance').className = 'font-arcade text-3xl text-green-500 my-1';
+                    document.getElementById('res-finance-desc').innerText = `Aposta: ${state.bet} | Prêmio: ${premio} (Lucro +${lucro})`;
+                    
+                    document.getElementById('res-p1-glow').classList.remove('hidden');
+                    document.getElementById('res-p2-glow').classList.add('hidden');
+                } else if (outcome === 'loss') {
+                    document.getElementById('res-icon').innerText = '☠️';
+                    document.getElementById('res-title').innerText = 'DERROTA';
+                    document.getElementById('res-title').className = 'font-arcade text-4xl text-red-500 uppercase tracking-widest drop-shadow-[0_2px_5px_rgba(0,0,0,0.8)]';
+                    
+                    profitDisplay = `-${state.bet} PFC`;
+                    document.getElementById('res-finance').innerText = `-${state.bet} PFC`;
+                    document.getElementById('res-finance').className = 'font-arcade text-3xl text-red-500 my-1';
+                    document.getElementById('res-finance-desc').innerText = 'Aposta perdida.';
+                    
+                    document.getElementById('res-p2-glow').classList.remove('hidden');
+                    document.getElementById('res-p1-glow').classList.add('hidden');
+                } else {
+                    document.getElementById('res-icon').innerText = '🤝';
+                    document.getElementById('res-title').innerText = 'EMPATE';
+                    document.getElementById('res-title').className = 'font-arcade text-4xl text-yellow-500 uppercase tracking-widest drop-shadow-[0_2px_5px_rgba(0,0,0,0.8)]';
+                    
+                    profitDisplay = `0 PFC`;
+                    walletPFC += state.bet; 
+                    document.getElementById('res-finance').innerText = `${state.bet} PFC`;
+                    document.getElementById('res-finance').className = 'font-arcade text-3xl text-yellow-500 my-1';
+                    document.getElementById('res-finance-desc').innerText = 'Aposta devolvida integralmente.';
+                    
+                    document.getElementById('res-p1-glow').classList.add('hidden');
+                    document.getElementById('res-p2-glow').classList.add('hidden');
+                }
+
+                matchHistoryData.unshift({
+                    mode: state.mode,
+                    outcome: outcome,
+                    profitDisplay: profitDisplay,
+                    element: this.playerTeam[0].element,
+                    time: new Date().toLocaleTimeString('pt-BR', {hour: '2-digit', minute:'2-digit'})
+                });
+                
+                updateWalletUI();
+
+                document.getElementById('res-arena-icon').innerText = this.currentArena.icon;
+                document.getElementById('res-arena-name').innerText = this.currentArena.name;
+
+                document.getElementById('res-p1-svg').innerHTML = getPigSvgHtml(this.playerTeam[0].paint, this.playerTeam[0].element, outcome === 'loss');
+                document.getElementById('res-p2-svg').innerHTML = getPigSvgHtml(this.cpuTeam[0].paint, this.cpuTeam[0].element, outcome === 'win');
+                document.getElementById('r-p1-base').innerText = this.playerTeam[0].baseStr;
+                document.getElementById('r-p2-base').innerText = this.cpuTeam[0].baseStr;
+            }
+        };
+
+        function resetGame() {
+            document.getElementById('screen-result').classList.replace('flex', 'hidden');
+            document.getElementById('screen-battle').classList.replace('flex', 'hidden');
+            switchTab('main');
+        }
+
+        // START INITIAL STATE
+        setMode('1V1'); setBet(1000); updateWalletUI();
+
+    </script>
+</body>
+</html>
